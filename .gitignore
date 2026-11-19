@@ -1,0 +1,13 @@
+
+# Local tools, credentials, and generated artifacts
+.claude/
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+*.log
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
