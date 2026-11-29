@@ -1,138 +1,326 @@
 import OpenAI from "openai";
-import { rentalOverlapFilters } from "@/lib/validation";
-import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { isValidUuid, rentalOverlapFilters } from "@/lib/validation";
+import type { createClient as createServerClient } from "@/lib/supabase/server";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || "dummy-key-for-build",
+export type AppSupabaseClient = Awaited<ReturnType<typeof createServerClient>>;
+
+export interface CatalogProduct {
+  id: string;
+  name: string;
+  description?: string;
+  category?: string;
+  rental_price_per_day?: number;
+  purchase_price?: number;
+  image_url?: string;
+  available?: boolean;
+  similarity?: number;
+}
+
+export interface SearchProductsParams {
+  query: string;
+  category?: "Costume" | "Prop" | "Equipment";
+  matchThreshold?: number;
+  limit?: number;
+}
+
+export interface SemanticSearchResult {
+  success: boolean;
+  products: CatalogProduct[];
+  count: number;
+  query?: string;
+  category?: "Costume" | "Prop" | "Equipment";
+  error?: string;
+}
+
+export interface CheckAvailabilityResult {
+  success: boolean;
+  available: boolean;
+  conflictCount: number;
+  nextAvailableAfter?: string | null;
+  message?: string;
+  error?: string;
+}
+
+export interface CreateCartBundleResult {
+  success: boolean;
+  itemsAdded: number;
+  addedProductIds?: string[];
+  rejectedProductIds?: string[];
+  newItems?: number;
+  updatedItems?: number;
+  message?: string;
+  error?: string;
+}
+
+const SearchParamsSchema = z.object({
+  query: z.string().trim().min(1, "Search query cannot be empty").max(500),
+  category: z.enum(["Costume", "Prop", "Equipment"]).optional(),
+  matchThreshold: z.number().min(0).max(1).default(0.7),
+  limit: z.number().int().min(1).max(20).default(5),
 });
 
-// Service role key is required to bypass RLS for administrative tool functions
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co",
-  process.env.SUPABASE_SERVICE_ROLE_KEY || "placeholder-key",
-);
+function createDefaultEmbeddingGenerator() {
+  return async (text: string): Promise<number[]> => {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      throw new Error("Missing OPENAI_API_KEY in environment");
+    }
+    const openai = new OpenAI({ apiKey });
+    const response = await openai.embeddings.create({
+      model: "text-embedding-3-small",
+      input: text,
+    });
+    return response.data[0].embedding;
+  };
+}
 
 /**
- * Semantic search for products using vector similarity
+ * Hydrate authoritative product rows from Supabase for previously shown product IDs.
+ * Enforces RLS via the caller's authenticated SSR Supabase client.
+ */
+export async function hydrateCatalogProducts(
+  supabase: Pick<AppSupabaseClient, "from">,
+  productIds: string[],
+): Promise<CatalogProduct[]> {
+  const validIds = [...new Set(productIds.filter((id) => isValidUuid(id)))].slice(
+    0,
+    20,
+  );
+  if (validIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("products")
+    .select(
+      "id, name, description, category, rental_price_per_day, purchase_price, image_url, available",
+    )
+    .in("id", validIds);
+
+  if (error || !Array.isArray(data)) {
+    console.error("Error hydrating catalog products:", error);
+    return [];
+  }
+
+  const byId = new Map<string, CatalogProduct>();
+  for (const row of data) {
+    if (row && typeof row.id === "string") {
+      byId.set(row.id, row as CatalogProduct);
+    }
+  }
+
+  return validIds
+    .map((id) => byId.get(id))
+    .filter((item): item is CatalogProduct => Boolean(item));
+}
+
+/**
+ * Semantic search for products using vector similarity via user-scoped Supabase client.
  */
 export async function inventorySemanticSearch(
+  supabase: Pick<AppSupabaseClient, "rpc">,
   query: string,
   category?: "Costume" | "Prop" | "Equipment",
   matchThreshold: number = 0.7,
   limit: number = 5,
-) {
+  generateQueryEmbedding: (text: string) => Promise<number[]> = createDefaultEmbeddingGenerator(),
+): Promise<SemanticSearchResult> {
   try {
-    if (!process.env.OPENAI_API_KEY) {
+    const parsed = SearchParamsSchema.safeParse({
+      query,
+      category,
+      matchThreshold,
+      limit,
+    });
+    if (!parsed.success) {
       return {
         success: false,
-        products: [],
+        products: [] as CatalogProduct[],
         count: 0,
-        error: "Missing OPENAI_API_KEY in environment",
+        error: parsed.error.issues[0]?.message || "Invalid search parameters",
       };
     }
 
-    // Convert search query to vector embedding
-    const embeddingResponse = await openai.embeddings.create({
-      model: "text-embedding-3-small",
-      input: query,
-    });
-    const queryEmbedding = embeddingResponse.data[0].embedding;
+    const params = parsed.data;
+    const queryEmbedding = await generateQueryEmbedding(params.query);
 
-    // Execute similarity search via RPC
     const { data, error } = await supabase.rpc("match_products", {
       query_embedding: queryEmbedding,
-      match_threshold: matchThreshold,
-      match_count: category ? limit * 3 : limit, // Get more if filtering by category
+      match_threshold: params.matchThreshold,
+      match_count: params.category ? params.limit * 3 : params.limit,
     });
 
     if (error) {
       console.error("Error in semantic search:", error);
       return {
         success: false,
-        products: [],
+        products: [] as CatalogProduct[],
         count: 0,
         error: error.message,
       };
     }
 
-    // Apply client-side category filtering
-    const filtered = category
-      ? data?.filter((p: { category: string }) => p.category === category)
-      : data;
-
-    // Limit results after filtering
-    const results = filtered?.slice(0, limit) || [];
+    const rows = Array.isArray(data) ? (data as CatalogProduct[]) : [];
+    const filtered = params.category
+      ? rows.filter((p) => p.category === params.category)
+      : rows;
+    const results = filtered.slice(0, params.limit);
 
     return {
       success: true,
       products: results,
       count: results.length,
-      query,
-      category,
+      query: params.query,
+      category: params.category,
     };
   } catch (error) {
     console.error("Error in inventorySemanticSearch:", error);
+    const message =
+      error instanceof Error ? error.message : "Failed to search inventory";
     return {
       success: false,
-      products: [],
+      products: [] as CatalogProduct[],
       count: 0,
-      error: "Failed to search inventory",
+      error: message,
     };
   }
 }
 
 /**
- * Check if a product is available for rental during specific dates
+ * Check if a product is available for rental during specific dates.
+ * Uses the privacy-preserving `check_product_availability` RPC so cross-user
+ * rental conflicts are detected under RLS without exposing renter/owner PII.
  */
 export async function checkProductAvailability(
+  supabase: Pick<AppSupabaseClient, "from" | "rpc">,
   productId: string,
   startDate: string,
   endDate: string,
-) {
-  try {
-    const range = rentalOverlapFilters(startDate, endDate);
-    // Check for overlapping rentals
-    const { data: conflicts, error } = await supabase
-      .from("rentals")
-      .select("*")
-      .eq("product_id", productId)
-      .in("status", ["pending", "confirmed", "active"])
-      .lte("start_date", range.startOnOrBefore)
-      .gte("end_date", range.endOnOrAfter);
+): Promise<CheckAvailabilityResult> {
+  if (!isValidUuid(productId)) {
+    return {
+      success: false,
+      available: false,
+      conflictCount: 0,
+      error: "Invalid product ID format",
+    };
+  }
 
-    if (error) {
-      console.error("Error checking availability:", error);
+  try {
+    rentalOverlapFilters(startDate, endDate);
+  } catch (error) {
+    return {
+      success: false,
+      available: false,
+      conflictCount: 0,
+      error:
+        error instanceof Error ? error.message : "Invalid rental date range",
+    };
+  }
+
+  try {
+    const { data: product, error: productError } = await supabase
+      .from("products")
+      .select("id, name, available")
+      .eq("id", productId)
+      .maybeSingle();
+
+    if (productError) {
+      console.error("Error checking product status:", productError);
       return {
         success: false,
         available: false,
-        error: error.message,
+        conflictCount: 0,
+        error: productError.message,
       };
     }
 
-    const available = !conflicts || conflicts.length === 0;
+    if (!product) {
+      return {
+        success: false,
+        available: false,
+        conflictCount: 0,
+        error: "Product not found",
+      };
+    }
+
+    if (product.available === false) {
+      return {
+        success: true,
+        available: false,
+        conflictCount: 0,
+        message: "Item is currently marked unavailable in the catalog.",
+      };
+    }
+
+    const { data: rpcData, error: rpcError } = await supabase.rpc(
+      "check_product_availability",
+      {
+        p_product_id: productId,
+        p_start_date: startDate,
+        p_end_date: endDate,
+      },
+    );
+
+    if (rpcError) {
+      console.error("Error checking availability via RPC:", rpcError);
+      const rpcMissing =
+        rpcError.code === "PGRST202" ||
+        rpcError.code === "42883" ||
+        rpcError.message?.includes("check_product_availability");
+      return {
+        success: false,
+        available: false,
+        conflictCount: 0,
+        error: rpcMissing
+          ? "Database availability RPC (check_product_availability) is not configured."
+          : rpcError.message,
+      };
+    }
+
+    const row = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+    if (!row || typeof row.available !== "boolean") {
+      return {
+        success: false,
+        available: false,
+        conflictCount: 0,
+        error: "Unexpected availability check response",
+      };
+    }
+
+    const conflictCount =
+      typeof row.conflict_count === "number" ? row.conflict_count : 0;
+    const nextAvailableAfter =
+      typeof row.next_available_after === "string"
+        ? row.next_available_after
+        : null;
 
     return {
       success: true,
-      available,
-      conflicts: conflicts || [],
-      message: available
-        ? "Item is available for your dates"
-        : `Item unavailable ${startDate} to ${endDate}. Next available: ${conflicts && conflicts[0] ? conflicts[0].end_date : "unknown"}`,
+      available: row.available,
+      conflictCount,
+      nextAvailableAfter,
+      message: row.available
+        ? "Item is available for your dates."
+        : `Item unavailable ${startDate} to ${endDate}.${
+            nextAvailableAfter ? ` Next available: ${nextAvailableAfter}.` : ""
+          }`,
     };
   } catch (error) {
     console.error("Error in checkProductAvailability:", error);
     return {
       success: false,
       available: false,
+      conflictCount: 0,
       error: "Failed to check availability",
     };
   }
 }
 
 /**
- * Add multiple items to user's cart at once
+ * Add multiple verified catalog items to the authenticated user's cart under RLS.
  */
 export async function createCartBundle(
+  supabase: Pick<AppSupabaseClient, "from">,
   user: {
     id: string;
     email?: string | null;
@@ -141,9 +329,9 @@ export async function createCartBundle(
   },
   productIds: string[],
   rentalDates?: { start: string; end: string },
-) {
+): Promise<CreateCartBundleResult> {
   try {
-    if (!user?.id) {
+    if (!user?.id || !isValidUuid(user.id)) {
       return {
         success: false,
         error: "User not authenticated",
@@ -159,13 +347,75 @@ export async function createCartBundle(
       };
     }
 
+    if (rentalDates) {
+      try {
+        rentalOverlapFilters(rentalDates.start, rentalDates.end);
+      } catch (error) {
+        return {
+          success: false,
+          error:
+            error instanceof Error
+              ? error.message
+              : "Invalid rental date range",
+          itemsAdded: 0,
+        };
+      }
+    }
+
+    const uniqueProductIds = [
+      ...new Set((productIds || []).filter((id) => isValidUuid(id))),
+    ];
+    if (uniqueProductIds.length === 0) {
+      return {
+        success: false,
+        error: "No valid products specified",
+        itemsAdded: 0,
+      };
+    }
+
+    const { data: catalogProducts, error: productsError } = await supabase
+      .from("products")
+      .select("id, name, available")
+      .in("id", uniqueProductIds);
+
+    if (productsError) {
+      console.error("Error verifying products for cart bundle:", productsError);
+      return {
+        success: false,
+        error: productsError.message,
+        itemsAdded: 0,
+      };
+    }
+
+    const availableIdSet = new Set(
+      (catalogProducts || [])
+        .filter((p) => p && typeof p.id === "string" && p.available === true)
+        .map((p) => p.id as string),
+    );
+    const validAvailableIds = uniqueProductIds.filter((id) =>
+      availableIdSet.has(id),
+    );
+    const rejectedProductIds = uniqueProductIds.filter(
+      (id) => !availableIdSet.has(id),
+    );
+
+    if (validAvailableIds.length === 0) {
+      return {
+        success: false,
+        error:
+          "Requested product(s) do not exist or are currently unavailable.",
+        itemsAdded: 0,
+        rejectedProductIds,
+      };
+    }
+
     const { data: existingProfile, error: profileError } = await supabase
       .from("profiles")
       .select("id")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (profileError && profileError.code !== "PGRST116") {
+    if (profileError) {
       console.error("Error checking profile:", profileError);
       return {
         success: false,
@@ -194,41 +444,55 @@ export async function createCartBundle(
       }
     }
 
-    if (!productIds || productIds.length === 0) {
+    const { data: existingItems, error: existingItemsError } = await supabase
+      .from("cart_items")
+      .select("product_id, id, quantity")
+      .eq("user_id", user.id)
+      .in("product_id", validAvailableIds);
+
+    if (existingItemsError) {
+      console.error("Error fetching existing cart items:", existingItemsError);
       return {
         success: false,
-        error: "No products specified",
+        error: existingItemsError.message,
         itemsAdded: 0,
       };
     }
 
-    // Get existing cart items for this user
-    const { data: existingItems } = await supabase
-      .from("cart_items")
-      .select("product_id, id, quantity")
-      .eq("user_id", user.id);
+    const existingByProduct = new Map<
+      string,
+      { id: string; quantity: number }
+    >();
+    for (const item of existingItems || []) {
+      if (
+        item &&
+        typeof item.product_id === "string" &&
+        !existingByProduct.has(item.product_id)
+      ) {
+        existingByProduct.set(item.product_id, {
+          id: item.id,
+          quantity: item.quantity,
+        });
+      }
+    }
 
-    const existingProductIds = new Set(
-      existingItems?.map((item) => item.product_id) || [],
-    );
+    const itemsToInsert: Array<{
+      user_id: string;
+      product_id: string;
+      quantity: number;
+      rental_start_date?: string;
+      rental_end_date?: string;
+    }> = [];
+    const itemsToUpdate: Array<{ id: string; quantity: number }> = [];
 
-    const itemsToInsert = [];
-    const itemsToUpdate = [];
-
-    for (const productId of productIds) {
-      if (existingProductIds.has(productId)) {
-        // Find existing item and prepare update
-        const existingItem = existingItems?.find(
-          (item) => item.product_id === productId,
-        );
-        if (existingItem) {
-          itemsToUpdate.push({
-            id: existingItem.id,
-            quantity: existingItem.quantity + 1,
-          });
-        }
+    for (const productId of validAvailableIds) {
+      const existingItem = existingByProduct.get(productId);
+      if (existingItem) {
+        itemsToUpdate.push({
+          id: existingItem.id,
+          quantity: existingItem.quantity + 1,
+        });
       } else {
-        // Prepare new item
         itemsToInsert.push({
           user_id: user.id,
           product_id: productId,
@@ -241,7 +505,6 @@ export async function createCartBundle(
       }
     }
 
-    // Batch insert new items
     if (itemsToInsert.length > 0) {
       const { error: insertError } = await supabase
         .from("cart_items")
@@ -257,12 +520,27 @@ export async function createCartBundle(
       }
     }
 
-    // Update existing items
     for (const item of itemsToUpdate) {
-      await supabase
+      const { error: updateError } = await supabase
         .from("cart_items")
-        .update({ quantity: item.quantity })
-        .eq("id", item.id);
+        .update({
+          quantity: item.quantity,
+          ...(rentalDates && {
+            rental_start_date: rentalDates.start,
+            rental_end_date: rentalDates.end,
+          }),
+        })
+        .eq("id", item.id)
+        .eq("user_id", user.id);
+
+      if (updateError) {
+        console.error("Error updating cart item:", updateError);
+        return {
+          success: false,
+          error: updateError.message,
+          itemsAdded: itemsToInsert.length,
+        };
+      }
     }
 
     const totalItemsAffected = itemsToInsert.length + itemsToUpdate.length;
@@ -270,6 +548,8 @@ export async function createCartBundle(
     return {
       success: true,
       itemsAdded: totalItemsAffected,
+      addedProductIds: validAvailableIds,
+      ...(rejectedProductIds.length > 0 && { rejectedProductIds }),
       message: `Added ${totalItemsAffected} item(s) to your cart`,
       newItems: itemsToInsert.length,
       updatedItems: itemsToUpdate.length,

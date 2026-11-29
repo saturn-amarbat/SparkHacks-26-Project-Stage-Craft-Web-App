@@ -139,6 +139,58 @@ begin
 end;
 $$;
 
+-- Create privacy-preserving availability check RPC (avoids exposing renter_id/owner_id PII)
+create or replace function check_product_availability (
+  p_product_id uuid,
+  p_start_date date,
+  p_end_date date
+)
+returns table (
+  available boolean,
+  conflict_count int,
+  next_available_after date
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_product_available boolean;
+  v_conflict_count int;
+  v_max_end date;
+begin
+  if p_start_date is null or p_end_date is null or p_start_date > p_end_date then
+    raise exception 'Invalid rental date range';
+  end if;
+
+  select p.available
+    into v_product_available
+    from products p
+    where p.id = p_product_id;
+
+  if v_product_available is null or v_product_available = false then
+    return query select false, 0, null::date;
+    return;
+  end if;
+
+  select count(*)::int, max(r.end_date)
+    into v_conflict_count, v_max_end
+    from rentals r
+    where r.product_id = p_product_id
+      and r.status in ('pending', 'confirmed', 'active')
+      and r.start_date <= p_end_date
+      and r.end_date >= p_start_date;
+
+  return query select
+    (v_conflict_count = 0),
+    coalesce(v_conflict_count, 0),
+    case when v_conflict_count > 0 then (v_max_end + 1) else null::date end;
+end;
+$$;
+
+revoke all on function check_product_availability(uuid, date, date) from public;
+grant execute on function check_product_availability(uuid, date, date) to authenticated, anon;
+
 -- Enable Row Level Security
 alter table profiles enable row level security;
 alter table products enable row level security;
@@ -152,6 +204,10 @@ alter table order_items enable row level security;
 create policy "Public profiles are viewable by everyone"
   on profiles for select
   using (true);
+
+create policy "Users can insert their own profile"
+  on profiles for insert
+  with check (auth.uid() = id);
 
 create policy "Users can update own profile"
   on profiles for update
