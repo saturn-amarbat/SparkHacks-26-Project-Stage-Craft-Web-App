@@ -31,7 +31,8 @@ export const MAX_TOOL_ITERATIONS = 3;
 export const MAX_TOOL_CALLS_PER_ITERATION = 6;
 export const GEMINI_OPENAI_BASE_URL =
   "https://generativelanguage.googleapis.com/v1beta/openai/";
-export const GEMINI_CHAT_MODEL = "gemini-2.5-flash";
+export const GEMINI_CHAT_MODEL = "gemini-3-flash-preview";
+export const GEMINI_FALLBACK_CHAT_MODEL = "gemini-3.1-flash-lite-preview";
 
 const ChatMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -234,18 +235,37 @@ export interface ChatHandlerDeps {
   emitTelemetry?: (event: ChatTelemetryEvent) => void;
 }
 
-function defaultChatCompletion(params: ChatCompletionParams) {
+async function defaultChatCompletion(params: ChatCompletionParams) {
   const openai = new OpenAI({
     apiKey: process.env.GEMINI_API_KEY,
     baseURL: GEMINI_OPENAI_BASE_URL,
+    timeout: 15_000,
+    maxRetries: 1,
   });
-  return openai.chat.completions.create({
-    model: params.model,
+  const payload = {
     messages: params.messages,
     ...(params.reasoning_effort ? { reasoning_effort: params.reasoning_effort } : {}),
     ...(params.tools ? { tools: params.tools } : {}),
     ...(params.tool_choice ? { tool_choice: params.tool_choice } : {}),
-  });
+  };
+  try {
+    return await openai.chat.completions.create({
+      model: params.model,
+      ...payload,
+    });
+  } catch (error: unknown) {
+    const status = (error as { status?: number })?.status;
+    if (
+      params.model === GEMINI_CHAT_MODEL &&
+      (status === 404 || status === 429 || status === 503)
+    ) {
+      return openai.chat.completions.create({
+        model: GEMINI_FALLBACK_CHAT_MODEL,
+        ...payload,
+      });
+    }
+    throw error;
+  }
 }
 
 export async function handleChatRequest(

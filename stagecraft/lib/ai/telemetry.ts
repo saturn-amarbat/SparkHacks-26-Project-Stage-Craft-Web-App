@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SearchMode } from "@/lib/search/hybrid";
 
-// Reference paid pricing for gemini-2.5-flash ($0.30 / 1M input tokens, $2.50 / 1M output tokens).
+// Approximate standard paid reference pricing for Gemini Flash ($0.30 / 1M input, $2.50 / 1M output).
 // Google AI Studio Free Tier incurs $0 actual billing while keeping reference cost metrics tracked.
 const GEMINI_25_FLASH_PROMPT_USD_PER_TOKEN = 0.3 / 1_000_000;
 const GEMINI_25_FLASH_COMPLETION_USD_PER_TOKEN = 2.5 / 1_000_000;

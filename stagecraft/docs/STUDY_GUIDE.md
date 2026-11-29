@@ -38,7 +38,7 @@ Reference guide covering *why* StageCraft is designed the way it is, rejected al
 - **Where:** `stagecraft/lib/ai/chat-handler.ts`, `stagecraft/lib/validation.ts`
 - **Problem:** Unbounded tool-calling loops risk runaway LLM spend; sending client-mutated product objects or `{ id }` stubs risks hallucinated prices or cross-turn reference failures ("add the second one to my cart").
 - **Decision:**
-  - Switched LLM calls to Google AI Studio Free Tier (`gemini-2.5-flash` via Gemini's OpenAI-compatible endpoint `https://generativelanguage.googleapis.com/v1beta/openai/` with `reasoning_effort: "low"`), appending the unmodified assistant `responseMessage` back into conversation history so provider metadata (such as Gemini `thought_signature`) is preserved across tool turns.
+  - Switched LLM calls to Google AI Studio Free Tier (`gemini-3-flash-preview` with `gemini-3.1-flash-lite-preview` fallback via Gemini's OpenAI-compatible endpoint `https://generativelanguage.googleapis.com/v1beta/openai/` and `reasoning_effort: "low"`), appending the unmodified assistant `responseMessage` back into conversation history so provider metadata (such as Gemini `thought_signature`) is preserved across tool turns. Notice live endpoint verification caught `gemini-2.5-flash` returning HTTP `404` for new API keys and `gemini-3.8-flash` timing out, whereas `gemini-3-flash-preview` completed 2-turn tool roundtrips in `~1.6s`.
   - Capped iterations (`MAX_TOOL_ITERATIONS = 3`, `MAX_TOOL_CALLS_PER_ITERATION = 6`).
   - Stripped/rejected non-`user|assistant` roles on incoming messages (`ChatMessageSchema`).
   - Validated all model-supplied tool JSON inside `try/catch` with strict `Zod` schemas (`SearchInventoryArgsSchema`, `CheckAvailabilityArgsSchema`, `CreateCartBundleArgsSchema`).
@@ -53,7 +53,7 @@ Reference guide covering *why* StageCraft is designed the way it is, rejected al
 ### 1.6 Rate Limiting, Telemetry, `proxy.ts`, & Opt-In Fixture Adapter
 - **Where:** `stagecraft/lib/ai/rate-limit.ts`, `stagecraft/lib/ai/telemetry.ts`, `stagecraft/proxy.ts`, `stagecraft/lib/demo/config.ts`, `stagecraft/lib/demo/fixtures.ts`, `stagecraft/next.config.ts`
 - **Decision:**
-  - `SlidingWindowRateLimiter` (`15 req/min` per `user:id:ip`, `MAX_CHAT_BODY_BYTES = 65_536`) implements `RateLimiter`, returning `429` + `Retry-After` and emitting structured single-line JSON telemetry (`stagecraft.chat.request`) with latency, token counts, and approximate reference cost for `gemini-2.5-flash` (Free Tier incurs `$0` actual billing).
+  - `SlidingWindowRateLimiter` (`15 req/min` per `user:id:ip`, `MAX_CHAT_BODY_BYTES = 65_536`) implements `RateLimiter`, returning `429` + `Retry-After` and emitting structured single-line JSON telemetry (`stagecraft.chat.request`) with latency, token counts, and approximate reference cost for Gemini Flash (Free Tier incurs `$0` actual billing).
   - Migrated `middleware.ts` to Next.js 16 `proxy.ts` (`export async function proxy`).
   - Isolated `STAGECRAFT_DEMO_FIXTURES=true` behind explicit helpers (`lib/demo/config.ts`, `lib/demo/fixtures.ts`, using Web `crypto.randomUUID()` so Edge/Proxy bundling stays Node-free) so Playwright E2E tests and CI verify the real compiled Next.js server without live API keys or loosening production RLS.
   - Configured `Content-Security-Policy: frame-ancestors 'self' https://saturnmade.tech https://www.saturnmade.tech;` in `next.config.ts` with zero conflicting `X-Frame-Options` headers.
