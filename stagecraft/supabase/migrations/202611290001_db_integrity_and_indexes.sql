@@ -36,13 +36,25 @@ create index if not exists products_search_tsv_gin_idx
   on public.products using gin (search_tsv);
 
 -- 2. Enforce valid rental date bounds and prevent overlapping blocking rentals at the DB layer
+-- Pre-checks guard dirty dev databases with clear diagnostic errors before adding constraints.
 do $$
+declare
+  v_invalid_count int;
+  v_overlap_count int;
 begin
   if not exists (
     select 1 from pg_constraint
     where conname = 'rentals_valid_dates_check'
       and conrelid = 'public.rentals'::regclass
   ) then
+    select count(*)::int into v_invalid_count
+    from public.rentals
+    where start_date > end_date;
+
+    if v_invalid_count > 0 then
+      raise exception 'Cannot add rentals_valid_dates_check: % existing row(s) have start_date > end_date. Fix or cancel them before migrating.', v_invalid_count;
+    end if;
+
     alter table public.rentals
       add constraint rentals_valid_dates_check check (start_date <= end_date);
   end if;
@@ -52,6 +64,19 @@ begin
     where conname = 'rentals_no_overlapping_active_dates'
       and conrelid = 'public.rentals'::regclass
   ) then
+    select count(*)::int into v_overlap_count
+    from public.rentals a
+    join public.rentals b
+      on a.product_id = b.product_id
+     and a.id < b.id
+     and a.status in ('pending', 'confirmed', 'active')
+     and b.status in ('pending', 'confirmed', 'active')
+     and daterange(a.start_date, a.end_date, '[]') && daterange(b.start_date, b.end_date, '[]');
+
+    if v_overlap_count > 0 then
+      raise exception 'Cannot add rentals_no_overlapping_active_dates: % overlapping active rental pair(s) exist. Cancel/resolve duplicates before migrating.', v_overlap_count;
+    end if;
+
     alter table public.rentals
       add constraint rentals_no_overlapping_active_dates
       exclude using gist (

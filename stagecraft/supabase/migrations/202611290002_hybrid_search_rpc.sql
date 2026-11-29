@@ -17,6 +17,7 @@ returns table (
   similarity float
 )
 language plpgsql
+security invoker
 set search_path = public, pg_temp
 as $$
 begin
@@ -64,6 +65,7 @@ returns table (
 )
 language sql
 stable
+security invoker
 set search_path = public, pg_temp
 as $$
   with params as (
