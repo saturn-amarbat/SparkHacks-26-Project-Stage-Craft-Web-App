@@ -10,6 +10,7 @@ import {
   type CatalogProduct,
 } from "@/lib/ai/tools";
 import { resolveCartProductIds } from "@/lib/validation";
+import { DEFAULT_SEMANTIC_THRESHOLD } from "@/lib/search/hybrid";
 
 export const MAX_TOOL_ITERATIONS = 3;
 export const MAX_TOOL_CALLS_PER_ITERATION = 6;
@@ -363,7 +364,7 @@ export async function handleChatRequest(
                   supabase,
                   args.data.query,
                   args.data.category,
-                  0.7,
+                  DEFAULT_SEMANTIC_THRESHOLD,
                   args.data.limit ?? 5,
                 );
                 functionResult = searchRes;

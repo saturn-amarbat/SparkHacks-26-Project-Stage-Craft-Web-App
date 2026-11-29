@@ -1,6 +1,10 @@
 import OpenAI from "openai";
-import { z } from "zod";
 import { isValidUuid, rentalOverlapFilters } from "@/lib/validation";
+import {
+  DEFAULT_SEMANTIC_THRESHOLD,
+  executeHybridProductSearch,
+  type SearchMode,
+} from "@/lib/search/hybrid";
 import type { createClient as createServerClient } from "@/lib/supabase/server";
 
 export type AppSupabaseClient = Awaited<ReturnType<typeof createServerClient>>;
@@ -30,6 +34,7 @@ export interface SemanticSearchResult {
   count: number;
   query?: string;
   category?: "Costume" | "Prop" | "Equipment";
+  searchMode?: SearchMode;
   error?: string;
 }
 
@@ -52,13 +57,6 @@ export interface CreateCartBundleResult {
   message?: string;
   error?: string;
 }
-
-const SearchParamsSchema = z.object({
-  query: z.string().trim().min(1, "Search query cannot be empty").max(500),
-  category: z.enum(["Costume", "Prop", "Equipment"]).optional(),
-  matchThreshold: z.number().min(0).max(1).default(0.7),
-  limit: z.number().int().min(1).max(20).default(5),
-});
 
 function createDefaultEmbeddingGenerator() {
   return async (text: string): Promise<number[]> => {
@@ -114,75 +112,21 @@ export async function hydrateCatalogProducts(
 }
 
 /**
- * Semantic search for products using vector similarity via user-scoped Supabase client.
+ * Hybrid semantic + lexical search for products using user-scoped Supabase client.
+ * Gracefully degrades to lexical search if OpenAI embedding generation fails or times out.
  */
 export async function inventorySemanticSearch(
-  supabase: Pick<AppSupabaseClient, "rpc">,
+  supabase: Pick<AppSupabaseClient, "from" | "rpc">,
   query: string,
   category?: "Costume" | "Prop" | "Equipment",
-  matchThreshold: number = 0.7,
+  matchThreshold: number = DEFAULT_SEMANTIC_THRESHOLD,
   limit: number = 5,
   generateQueryEmbedding: (text: string) => Promise<number[]> = createDefaultEmbeddingGenerator(),
 ): Promise<SemanticSearchResult> {
-  try {
-    const parsed = SearchParamsSchema.safeParse({
-      query,
-      category,
-      matchThreshold,
-      limit,
-    });
-    if (!parsed.success) {
-      return {
-        success: false,
-        products: [] as CatalogProduct[],
-        count: 0,
-        error: parsed.error.issues[0]?.message || "Invalid search parameters",
-      };
-    }
-
-    const params = parsed.data;
-    const queryEmbedding = await generateQueryEmbedding(params.query);
-
-    const { data, error } = await supabase.rpc("match_products", {
-      query_embedding: queryEmbedding,
-      match_threshold: params.matchThreshold,
-      match_count: params.category ? params.limit * 3 : params.limit,
-    });
-
-    if (error) {
-      console.error("Error in semantic search:", error);
-      return {
-        success: false,
-        products: [] as CatalogProduct[],
-        count: 0,
-        error: error.message,
-      };
-    }
-
-    const rows = Array.isArray(data) ? (data as CatalogProduct[]) : [];
-    const filtered = params.category
-      ? rows.filter((p) => p.category === params.category)
-      : rows;
-    const results = filtered.slice(0, params.limit);
-
-    return {
-      success: true,
-      products: results,
-      count: results.length,
-      query: params.query,
-      category: params.category,
-    };
-  } catch (error) {
-    console.error("Error in inventorySemanticSearch:", error);
-    const message =
-      error instanceof Error ? error.message : "Failed to search inventory";
-    return {
-      success: false,
-      products: [] as CatalogProduct[],
-      count: 0,
-      error: message,
-    };
-  }
+  return executeHybridProductSearch(
+    { supabase, generateQueryEmbedding },
+    { query, category, matchThreshold, limit },
+  );
 }
 
 /**
