@@ -2,14 +2,21 @@
 
 import { createClient } from '@/lib/supabase/server';
 import {
+  fixtureGetCatalogCount,
   fixtureGetProductById,
   fixtureQueryProducts,
   isDemoFixturesEnabled,
 } from '@/lib/demo/fixtures';
 import { queryCatalogProducts } from '@/lib/products-service';
+import type {
+  MarketplaceEraKey,
+  MarketplaceSort,
+} from '@/lib/search/marketplace-params';
 
 export async function getProducts(filters?: {
   category?: 'Costume' | 'Prop' | 'Equipment';
+  era?: MarketplaceEraKey;
+  sort?: MarketplaceSort;
   limit?: number;
   searchQuery?: string;
 }) {
@@ -18,6 +25,31 @@ export async function getProducts(filters?: {
   }
   const supabase = await createClient();
   return queryCatalogProducts(supabase, filters);
+}
+
+export async function getCatalogTotalCount(): Promise<number> {
+  if (isDemoFixturesEnabled()) {
+    return fixtureGetCatalogCount();
+  }
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
+    return 0;
+  }
+  try {
+    const supabase = await createClient();
+    const { count, error } = await supabase
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('available', true);
+    if (error || typeof count !== 'number') {
+      return 0;
+    }
+    return count;
+  } catch {
+    return 0;
+  }
 }
 
 export async function getProductById(id: string) {

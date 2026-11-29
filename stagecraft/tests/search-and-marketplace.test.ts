@@ -13,6 +13,8 @@ import { runOfflineSearchEval } from '../lib/search/eval';
 import {
   buildMarketplaceHref,
   parseMarketplaceSearchParams,
+  matchesMarketplaceEra,
+  sortMarketplaceProducts,
 } from '../lib/search/marketplace-params';
 import { queryCatalogProducts } from '../lib/products-service';
 
@@ -192,20 +194,57 @@ test('marketplace search params parser and href builder normalize URL filters cl
     parseMarketplaceSearchParams({
       q: ['  1920s tuxedo  ', 'ignored'],
       category: 'costumes',
+      era: '1920s',
+      sort: 'price_asc',
     }),
-    { q: '1920s tuxedo', category: 'Costume', hasActiveFilters: true },
+    {
+      q: '1920s tuxedo',
+      category: 'Costume',
+      era: '1920s',
+      sort: 'price_asc',
+      hasActiveFilters: true,
+    },
   );
 
   assert.deepEqual(
-    parseMarketplaceSearchParams({ q: '   ', category: 'invalid-cat' }),
-    { q: '', category: undefined, hasActiveFilters: false },
+    parseMarketplaceSearchParams({
+      q: '   ',
+      category: 'invalid-cat',
+      era: 'future-sci-fi',
+      sort: 'random',
+    }),
+    {
+      q: '',
+      category: undefined,
+      era: undefined,
+      sort: 'featured',
+      hasActiveFilters: false,
+    },
   );
 
   assert.equal(
-    buildMarketplaceHref({ q: 'tuxedo', category: 'Costume' }),
-    '/marketplace?q=tuxedo&category=Costume',
+    buildMarketplaceHref({
+      q: 'tuxedo',
+      category: 'Costume',
+      era: '1920s',
+      sort: 'price_desc',
+    }),
+    '/marketplace?q=tuxedo&category=Costume&era=1920s&sort=price_desc',
+  );
+  assert.equal(
+    buildMarketplaceHref({ q: 'tuxedo', sort: 'featured' }),
+    '/marketplace?q=tuxedo',
   );
   assert.equal(buildMarketplaceHref({}), '/marketplace');
+
+  assert.equal(matchesMarketplaceEra(TUXEDO, '1920s'), true);
+  assert.equal(matchesMarketplaceEra(TUXEDO, 'stage_tech'), false);
+  assert.equal(matchesMarketplaceEra(SKULL, 'medieval'), true);
+
+  const sortedAsc = sortMarketplaceProducts([TUXEDO, SKULL], 'price_asc');
+  assert.equal(sortedAsc[0].id, SKULL.id);
+  const sortedDesc = sortMarketplaceProducts([SKULL, TUXEDO], 'price_desc');
+  assert.equal(sortedDesc[0].id, TUXEDO.id);
 });
 
 test('queryCatalogProducts applies FTS and falls back to escaped ilike when search_tsv is missing', async () => {
