@@ -7,6 +7,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { formatRentalDate } from '@/lib/pricing';
 import Image from 'next/image';
 
 interface Rental {
@@ -53,7 +54,7 @@ export function RentalHistory({ rentals }: RentalHistoryProps) {
                 <div className="flex items-center gap-3">
                   <div className="relative w-12 h-12 rounded overflow-hidden">
                     <Image
-                      src={rental.products?.image_url || '/placeholder.jpg'}
+                      src={rental.products?.image_url || '/product-placeholder.svg'}
                       alt={rental.products?.name || 'Product'}
                       fill
                       className="object-cover"
@@ -68,8 +69,8 @@ export function RentalHistory({ rentals }: RentalHistoryProps) {
                 </div>
               </TableCell>
               <TableCell className="text-sm">
-                {new Date(rental.start_date).toLocaleDateString()} -{' '}
-                {new Date(rental.end_date).toLocaleDateString()}
+                {formatRentalDate(rental.start_date)} -{' '}
+                {formatRentalDate(rental.end_date)}
               </TableCell>
               <TableCell className="font-medium">
                 ${rental.total_price}

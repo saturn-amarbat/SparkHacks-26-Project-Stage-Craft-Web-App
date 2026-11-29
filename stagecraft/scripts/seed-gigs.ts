@@ -154,18 +154,12 @@ const gigs: Omit<GigInput, 'posted_by'>[] = [
 ];
 
 async function seedGigs() {
+  if (process.env.ALLOW_DEMO_SEED !== 'true') throw new Error('Set ALLOW_DEMO_SEED=true only for a disposable development project');
   console.log('Starting gig seeding...');
 
   try {
-    console.log('Note: You need to set DEMO_POSTER_ID to a valid user UUID from your Supabase Auth users');
-
-    const DEMO_POSTER_ID: string = '942ec7b8-e91a-4f2c-9b9c-db1e85417e87'; // Replace with actual user UUID
-
-    if (DEMO_POSTER_ID === '51bf926f-1055-4019-a2d9-fcee854806f7') {
-      console.warn('WARNING: Using default UUID. Please update DEMO_POSTER_ID if this fails.');
-      console.log('Creating gigs anyway - they may fail if user does not exist.');
-    }
-
+    const DEMO_POSTER_ID = process.env.DEMO_POSTER_ID;
+    if (!DEMO_POSTER_ID) throw new Error('DEMO_POSTER_ID must identify an existing Auth user with a profile');
     let successCount = 0;
     let errorCount = 0;
 
@@ -203,6 +197,7 @@ async function seedGigs() {
     console.log('\n=== Seeding Complete ===');
     console.log(`Successfully added: ${successCount} gigs`);
     console.log(`Failed: ${errorCount} gigs`);
+    if (errorCount) process.exitCode = 1;
 
     // Verify gigs in database
     const { count } = await supabase

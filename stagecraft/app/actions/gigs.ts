@@ -1,9 +1,24 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { createClient } from '@/lib/supabase/server';
+import {
+  DEMO_SESSION_COOKIE,
+  fixtureCreateGig,
+  fixtureGetGigs,
+  isDemoFixturesEnabled,
+} from '@/lib/demo/fixtures';
+import {
+  createGigForUser,
+  validateCreateGigFormData,
+} from '@/lib/gigs-service';
 
 export async function getGigs() {
+  if (isDemoFixturesEnabled()) {
+    return fixtureGetGigs();
+  }
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -30,48 +45,40 @@ export async function getGigs() {
 }
 
 export async function createGig(formData: FormData) {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
+  if (isDemoFixturesEnabled()) {
+    const cookieStore = await cookies();
+    if (cookieStore.get(DEMO_SESSION_COOKIE)?.value !== '1') {
       return { success: false, error: 'Please sign in to post a gig' };
     }
-
-    const title = formData.get('title') as string;
-    const description = formData.get('description') as string;
-    const production_type = formData.get('production_type') as string;
-    const location = formData.get('location') as string;
-    const role_name = formData.get('role_name') as string;
-    
-    // Naive date handling for demo
-    const dateStr = formData.get('audition_date') as string;
-    const audition_date = dateStr ? new Date(dateStr).toISOString() : null;
-
-    if (!title || !description || !location) {
-      return { success: false, error: 'Missing required fields' };
+    const validated = validateCreateGigFormData(formData);
+    if (!validated.ok) {
+      return { success: false, error: validated.error };
     }
-
-    const { error } = await supabase.from('gig_listings').insert({
-      title,
-      description,
-      production_type,
-      location,
-      role_name,
-      audition_date,
-      posted_by: user.id,
-    });
-
-    if (error) {
-      return { success: false, error: error.message };
+    const result = fixtureCreateGig(validated.data);
+    if (result.success) {
+      revalidatePath('/gigs');
     }
-
-    revalidatePath('/gigs');
-    return { success: true };
-  } catch (error) {
-    console.error('Error creating gig:', error);
-    return { success: false, error: 'Failed to create gig' };
+    return result;
   }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const authUser = user?.id
+    ? {
+        id: user.id,
+        email: user.email || null,
+        full_name: (user.user_metadata?.full_name as string | undefined) || null,
+        avatar_url:
+          (user.user_metadata?.avatar_url as string | undefined) || null,
+      }
+    : null;
+
+  const result = await createGigForUser(supabase, authUser, formData);
+  if (result.success) {
+    revalidatePath('/gigs');
+  }
+  return result;
 }

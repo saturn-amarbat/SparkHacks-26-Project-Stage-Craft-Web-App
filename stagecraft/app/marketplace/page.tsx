@@ -1,11 +1,26 @@
 import { getProducts } from '@/app/actions/products';
+import { MarketplaceFilters } from '@/components/product/marketplace-filters';
 import { ProductGrid } from '@/components/product/product-grid';
-import { Badge } from '@/components/ui/badge';
+import { parseMarketplaceSearchParams } from '@/lib/search/marketplace-params';
 
 export const dynamic = 'force-dynamic';
 
-export default async function MarketplacePage() {
-  const { data: products, error } = await getProducts({ limit: 50 });
+interface MarketplacePageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export default async function MarketplacePage({
+  searchParams,
+}: MarketplacePageProps) {
+  const resolvedParams = await searchParams;
+  const { q, category, hasActiveFilters } =
+    parseMarketplaceSearchParams(resolvedParams);
+
+  const { data: products, error } = await getProducts({
+    category,
+    searchQuery: q || undefined,
+    limit: 50,
+  });
 
   return (
     <div className="container mx-auto px-4 py-8 pt-24">
@@ -16,27 +31,22 @@ export default async function MarketplacePage() {
         </p>
       </div>
 
-      <div className="flex gap-2 mb-6">
-        <Badge variant="outline" className="cursor-pointer hover:bg-primary hover:text-primary-foreground">
-          All
-        </Badge>
-        <Badge variant="outline" className="cursor-pointer">
-          Costumes
-        </Badge>
-        <Badge variant="outline" className="cursor-pointer">
-          Props
-        </Badge>
-        <Badge variant="outline" className="cursor-pointer">
-          Equipment
-        </Badge>
-      </div>
+      <MarketplaceFilters
+        key={q}
+        initialQuery={q}
+        activeCategory={category}
+      />
 
       {error ? (
         <div className="text-center py-12">
           <p className="text-destructive">Error loading products: {error}</p>
         </div>
       ) : (
-        <ProductGrid products={products || []} />
+        <ProductGrid
+          products={products || []}
+          hasActiveFilters={hasActiveFilters}
+          clearHref="/marketplace"
+        />
       )}
     </div>
   );

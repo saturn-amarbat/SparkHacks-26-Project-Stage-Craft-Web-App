@@ -1,142 +1,55 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import {
+  DEMO_SESSION_COOKIE,
+  fixtureCheckAvailability,
+  fixtureGetUserRentals,
+  isDemoFixturesEnabled,
+} from "@/lib/demo/fixtures";
+import {
+  checkAvailabilityForProduct,
+  createRentalForUser,
+  getUserRentalsForUser,
+} from "@/lib/rentals-service";
 
 export async function checkAvailability(
   productId: string,
   startDate: string,
   endDate: string,
 ) {
-  try {
-    const supabase = await createClient();
-
-    // Check for overlapping rentals
-    const { data: conflicts, error } = await supabase
-      .from("rentals")
-      .select("*")
-      .eq("product_id", productId)
-      .in("status", ["pending", "confirmed", "active"])
-      .or(`start_date.lte.${endDate},end_date.gte.${startDate}`);
-
-    if (error) {
-      console.error("Error checking availability:", error);
-      return {
-        available: false,
-        conflicts: [],
-        error: error.message,
-      };
-    }
-
-    const available = !conflicts || conflicts.length === 0;
-
-    return {
-      available,
-      conflicts: conflicts || [],
-      message: available
-        ? "Item is available for your dates"
-        : `Item unavailable ${startDate} to ${endDate}. Conflicts with existing rental(s).`,
-    };
-  } catch (error) {
-    console.error("Unexpected error checking availability:", error);
-    return {
-      available: false,
-      conflicts: [],
-      error: "Failed to check availability",
-    };
+  if (isDemoFixturesEnabled()) {
+    return fixtureCheckAvailability(productId, startDate, endDate);
   }
+  const supabase = await createClient();
+  return checkAvailabilityForProduct(supabase, productId, startDate, endDate);
 }
 
 export async function getUserRentals() {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
+  if (isDemoFixturesEnabled()) {
+    const cookieStore = await cookies();
+    if (cookieStore.get(DEMO_SESSION_COOKIE)?.value !== "1") {
       return { data: null, error: "Not authenticated" };
     }
-
-    const { data, error } = await supabase
-      .from("rentals")
-      .select(
-        `
-        *,
-        products (
-          id,
-          name,
-          image_url,
-          category
-        )
-      `,
-      )
-      .eq("renter_id", user.id)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching user rentals:", error);
-      return { data: null, error: error.message };
-    }
-
-    return { data, error: null };
-  } catch (error) {
-    console.error("Unexpected error fetching user rentals:", error);
-    return { data: null, error: "Failed to fetch rentals" };
+    return fixtureGetUserRentals();
   }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return getUserRentalsForUser(supabase, user?.id);
 }
 
 export async function createRental(
   productId: string,
   startDate: string,
   endDate: string,
-  totalPrice: number,
 ) {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return { success: false, error: "Not authenticated" };
-    }
-
-    // Get product owner
-    const { data: product } = await supabase
-      .from("products")
-      .select("owner_id")
-      .eq("id", productId)
-      .single();
-
-    if (!product) {
-      return { success: false, error: "Product not found" };
-    }
-
-    // Check availability first
-    const availability = await checkAvailability(productId, startDate, endDate);
-    if (!availability.available) {
-      return { success: false, error: "Product not available for these dates" };
-    }
-
-    // Create rental
-    const { error } = await supabase.from("rentals").insert({
-      product_id: productId,
-      renter_id: user.id,
-      owner_id: product.owner_id,
-      start_date: startDate,
-      end_date: endDate,
-      total_price: totalPrice,
-      status: "pending",
-    });
-
-    if (error) {
-      console.error("Error creating rental:", error);
-      return { success: false, error: error.message };
-    }
-
-    return { success: true };
-  } catch (error) {
-    console.error("Unexpected error creating rental:", error);
-    return { success: false, error: "Failed to create rental" };
-  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return createRentalForUser(supabase, user?.id, productId, startDate, endDate);
 }

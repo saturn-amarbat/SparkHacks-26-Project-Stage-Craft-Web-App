@@ -1,11 +1,22 @@
+import { DemoSignInButton } from "@/components/auth/demo-signin-button";
 import { LoginForm } from "@/components/auth/login-form";
+import { hasConfiguredDemoAccount } from "@/lib/demo/fixtures";
+import { safeRedirect } from "@/lib/validation";
 import Link from "next/link";
 
 export const dynamic = 'force-dynamic';
 
-export default function LoginPage() {
+interface LoginPageProps {
+  searchParams: Promise<{ redirectTo?: string }>;
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const params = await searchParams;
+  const redirectTo = safeRedirect(params.redirectTo ?? null);
+  const demoAvailable = hasConfiguredDemoAccount();
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-900 px-4 py-10">
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-900 px-4 py-10 pt-24">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
         <div className="flex items-center justify-between text-sm text-purple-200">
           <Link
@@ -26,7 +37,8 @@ export default function LoginPage() {
                 Welcome back
               </h1>
               <p className="mt-3 text-purple-200">
-                Sign in to manage your rentals.
+                Sign in to search with the AI assistant, manage your cart, and
+                submit reservation requests.
               </p>
             </div>
           </div>
@@ -35,11 +47,23 @@ export default function LoginPage() {
             <div className="mb-6 text-center">
               <h2 className="text-2xl font-semibold text-white">Sign in</h2>
               <p className="mt-1 text-sm text-purple-300">
-                Use your email and password.
+                Use your email and password or explore with the demo account.
               </p>
             </div>
 
             <LoginForm />
+
+            <div className="my-5 flex items-center gap-3 text-xs text-purple-300/70">
+              <div className="h-px flex-1 bg-purple-800/40" />
+              <span>or</span>
+              <div className="h-px flex-1 bg-purple-800/40" />
+            </div>
+
+            <DemoSignInButton
+              demoAvailable={demoAvailable}
+              redirectTo={redirectTo}
+              className="w-full border-purple-700/60 bg-slate-900/70 text-purple-100 hover:bg-slate-800"
+            />
 
             <div className="mt-6 text-center text-sm">
               <span className="text-purple-300">

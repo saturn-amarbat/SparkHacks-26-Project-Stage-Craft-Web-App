@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { config } from 'dotenv';
 import { resolve } from 'path';
 import { createClient } from '@supabase/supabase-js';
@@ -33,7 +34,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['1920s', 'tuxedo', 'menswear', 'formal', 'black', 'jazz age', 'gatsby', 'hamlet'],
     rental_price_per_day: 45.00,
     purchase_price: 380.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?1920s,tuxedo',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Replica Human Skull (Yorick)',
@@ -42,7 +43,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['skull', 'yorick', 'hamlet', 'shakespeare', 'graveyard', 'prop', 'death'],
     rental_price_per_day: 15.00,
     purchase_price: 95.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?human,skull,yorick',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Art Deco Cufflinks Set',
@@ -51,7 +52,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['art deco', '1920s', 'accessories', 'cufflinks', 'jewelry', 'menswear'],
     rental_price_per_day: 8.00,
     purchase_price: 45.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?art,deco,cufflinks',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Vintage Pocket Watch',
@@ -60,7 +61,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['pocket watch', '1920s', 'accessory', 'prop', 'timepiece', 'vintage'],
     rental_price_per_day: 12.00,
     purchase_price: 120.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?vintage,pocket,watch',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Art Deco Cigarette Case',
@@ -69,7 +70,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['cigarette case', 'art deco', '1920s', 'prop', 'silver', 'accessory'],
     rental_price_per_day: 10.00,
     purchase_price: 65.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?art,deco,cigarette,case',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Vintage Dagger with Sheath',
@@ -78,7 +79,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['dagger', 'weapon', 'hamlet', 'shakespeare', 'combat', 'stage weapon'],
     rental_price_per_day: 18.00,
     purchase_price: 140.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?vintage,dagger',
+    image_url: '/product-placeholder.svg',
   },
 
   // COSTUMES - Period and Character-Specific
@@ -89,7 +90,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['victorian', 'dress', 'gothic', 'mourning', 'period', 'womens'],
     rental_price_per_day: 55.00,
     purchase_price: 450.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?victorian,gothic,dress',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Flapper Dress (Gold Sequins)',
@@ -98,7 +99,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['1920s', 'flapper', 'dress', 'sequins', 'jazz age', 'womens', 'gatsby'],
     rental_price_per_day: 48.00,
     purchase_price: 320.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?flapper,dress,sequins',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Medieval Knight Armor Set',
@@ -107,7 +108,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['medieval', 'armor', 'knight', 'period', 'shakespeare', 'fantasy'],
     rental_price_per_day: 85.00,
     purchase_price: 850.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?medieval,knight,armor',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Renaissance Noble Doublet',
@@ -116,7 +117,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['renaissance', 'doublet', 'shakespeare', 'elizabethan', 'noble', 'menswear'],
     rental_price_per_day: 42.00,
     purchase_price: 285.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?renaissance,doublet',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: '1950s Housewife Dress',
@@ -125,7 +126,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['1950s', 'vintage', 'housewife', 'dress', 'retro', 'womens'],
     rental_price_per_day: 35.00,
     purchase_price: 175.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?1950s,housewife,dress',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Edwardian Walking Suit',
@@ -134,7 +135,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['edwardian', 'victorian', 'walking suit', 'period', 'womens', '1900s'],
     rental_price_per_day: 52.00,
     purchase_price: 395.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?edwardian,suit',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Elizabethan Court Gown',
@@ -143,7 +144,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['elizabethan', 'gown', 'shakespeare', 'royalty', 'renaissance', 'womens'],
     rental_price_per_day: 95.00,
     purchase_price: 1200.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?elizabethan,gown',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Pirate Captain Coat',
@@ -152,7 +153,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['pirate', 'captain', 'coat', 'adventure', 'theatrical', 'menswear'],
     rental_price_per_day: 48.00,
     purchase_price: 320.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?pirate,captain,coat',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Ancient Roman Toga',
@@ -161,7 +162,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['roman', 'toga', 'ancient', 'classical', 'shakespeare', 'julius caesar'],
     rental_price_per_day: 32.00,
     purchase_price: 195.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?roman,toga',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Regency Era Ball Gown',
@@ -170,7 +171,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['regency', 'ball gown', 'jane austen', 'empire waist', 'period', 'womens'],
     rental_price_per_day: 68.00,
     purchase_price: 580.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?regency,ball,gown',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: '1970s Disco Outfit',
@@ -179,7 +180,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['1970s', 'disco', 'bell bottoms', 'retro', 'menswear', 'vintage'],
     rental_price_per_day: 38.00,
     purchase_price: 245.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?1970s,disco,outfit',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Steampunk Aviator Ensemble',
@@ -188,7 +189,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['steampunk', 'victorian', 'aviator', 'fantasy', 'goggles', 'gears'],
     rental_price_per_day: 58.00,
     purchase_price: 425.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?steampunk,aviator',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Medieval Peasant Tunic',
@@ -197,7 +198,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['medieval', 'peasant', 'tunic', 'ensemble', 'period', 'simple'],
     rental_price_per_day: 25.00,
     purchase_price: 145.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?medieval,peasant,tunic',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Victorian Gentleman Suit',
@@ -206,7 +207,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['victorian', 'suit', 'gentleman', 'formal', 'period', 'menswear'],
     rental_price_per_day: 52.00,
     purchase_price: 395.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?victorian,gentleman,suit',
+    image_url: '/product-placeholder.svg',
   },
 
   // PROPS - Essential theatrical items
@@ -217,7 +218,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['crown', 'royalty', 'shakespeare', 'king', 'queen', 'golden'],
     rental_price_per_day: 22.00,
     purchase_price: 185.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?golden,crown',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Ornate Wooden Throne',
@@ -225,7 +226,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     category: 'Prop',
     tags: ['throne', 'chair', 'royalty', 'furniture', 'shakespeare', 'royal'],
     rental_price_per_day: 125.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?ornate,wooden,throne',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Theatrical Sword (Rapier)',
@@ -234,7 +235,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['sword', 'rapier', 'weapon', 'stage combat', 'shakespeare', 'duel'],
     rental_price_per_day: 20.00,
     purchase_price: 165.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?theatrical,sword,rapier',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Crystal Ball with Stand',
@@ -243,7 +244,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['crystal ball', 'mystical', 'fortune teller', 'magic', 'glass'],
     rental_price_per_day: 18.00,
     purchase_price: 125.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?crystal,ball',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Vintage Typewriter (1940s)',
@@ -252,7 +253,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['typewriter', '1940s', 'vintage', 'office', 'prop', 'working'],
     rental_price_per_day: 35.00,
     purchase_price: 450.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?vintage,typewriter',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Ornate Silver Candelabra',
@@ -261,7 +262,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['candelabra', 'candles', 'gothic', 'dining', 'silver', 'period'],
     rental_price_per_day: 28.00,
     purchase_price: 210.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?ornate,candelabra',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Vintage Rotary Telephone',
@@ -270,7 +271,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['telephone', '1950s', 'rotary', 'vintage', 'prop', 'office'],
     rental_price_per_day: 15.00,
     purchase_price: 95.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?vintage,rotary,telephone',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Leather-Bound Books Set',
@@ -279,7 +280,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['books', 'library', 'study', 'vintage', 'leather', 'set'],
     rental_price_per_day: 25.00,
     purchase_price: 180.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?leather,bound,books',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Vintage Poison Bottle',
@@ -288,7 +289,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['poison', 'bottle', 'shakespeare', 'romeo juliet', 'glass', 'prop'],
     rental_price_per_day: 12.00,
     purchase_price: 45.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?vintage,poison,bottle',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Medieval Scroll Set',
@@ -297,7 +298,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['scroll', 'parchment', 'medieval', 'letter', 'period', 'royal'],
     rental_price_per_day: 18.00,
     purchase_price: 85.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?medieval,scroll',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Victorian Tea Set',
@@ -306,7 +307,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['tea set', 'victorian', 'porcelain', 'dining', 'period', 'china'],
     rental_price_per_day: 32.00,
     purchase_price: 245.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?victorian,tea,set',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Stage Combat Broadsword',
@@ -315,7 +316,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['sword', 'broadsword', 'medieval', 'weapon', 'stage combat', 'shakespeare'],
     rental_price_per_day: 22.00,
     purchase_price: 175.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?broadsword',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Vintage Suitcase Set',
@@ -324,7 +325,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['suitcase', 'luggage', 'vintage', 'travel', 'leather', 'period'],
     rental_price_per_day: 28.00,
     purchase_price: 195.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?vintage,suitcase',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Ornate Hand Mirror',
@@ -333,7 +334,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['mirror', 'victorian', 'vanity', 'silver', 'ornate', 'prop'],
     rental_price_per_day: 15.00,
     purchase_price: 85.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?ornate,hand,mirror',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Quill and Ink Set',
@@ -342,7 +343,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['quill', 'ink', 'writing', 'period', 'shakespeare', 'medieval'],
     rental_price_per_day: 12.00,
     purchase_price: 55.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?quill,ink',
+    image_url: '/product-placeholder.svg',
   },
 
   // EQUIPMENT - Technical theatrical gear
@@ -353,7 +354,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['lighting', 'led', 'stage light', 'par can', 'dmx', 'technical'],
     rental_price_per_day: 45.00,
     purchase_price: 425.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?led,stage,light',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Fog Machine (Professional)',
@@ -362,7 +363,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['fog machine', 'atmosphere', 'effects', 'smoke', 'technical'],
     rental_price_per_day: 65.00,
     purchase_price: 385.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?fog,machine',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Wireless Lavalier Microphone',
@@ -371,7 +372,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['microphone', 'audio', 'wireless', 'lavalier', 'sound', 'technical'],
     rental_price_per_day: 55.00,
     purchase_price: 495.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?lavalier,microphone',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Spotlight (Follow Spot)',
@@ -380,7 +381,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['spotlight', 'follow spot', 'lighting', 'stage', 'technical'],
     rental_price_per_day: 85.00,
     purchase_price: 1250.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?stage,spotlight',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Stage Monitor Speakers',
@@ -389,7 +390,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['speakers', 'monitors', 'audio', 'sound', 'stage', 'technical'],
     rental_price_per_day: 75.00,
     purchase_price: 895.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?stage,monitor,speakers',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Portable Sound Mixer',
@@ -398,7 +399,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['mixer', 'audio', 'sound', 'digital', 'technical', 'console'],
     rental_price_per_day: 95.00,
     purchase_price: 1450.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?sound,mixer',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Black Velour Stage Drapes',
@@ -407,7 +408,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['drapes', 'curtains', 'backdrop', 'stage', 'black', 'velour'],
     rental_price_per_day: 125.00,
     purchase_price: 950.00,
-    image_url: 'https://unsplash.com/photos/a-black-curtain-with-a-pattern-on-it-pNzunRuL3Cs',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Moving Head Light',
@@ -416,7 +417,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['moving head', 'intelligent lighting', 'dmx', 'stage light', 'technical'],
     rental_price_per_day: 115.00,
     purchase_price: 1650.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?moving,head,light',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Backdrop Stand System',
@@ -425,7 +426,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['backdrop', 'stand', 'support', 'stage', 'technical', 'portable'],
     rental_price_per_day: 35.00,
     purchase_price: 245.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?backdrop,stand',
+    image_url: '/product-placeholder.svg',
   },
   {
     name: 'Theater Fresnel Light Kit',
@@ -434,14 +435,14 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['fresnel', 'lighting', 'stage light', 'kit', 'technical', 'theater'],
     rental_price_per_day: 145.00,
     purchase_price: 1850.00,
-    image_url: 'https://source.unsplash.com/random/800x600/?fresnel,light',
+    image_url: '/product-placeholder.svg',
   },
 ];
 
 // Function to get or create a demo user
 async function getOrCreateDemoUser(): Promise<string> {
   const DEMO_EMAIL = 'seed_user@example.com';
-  const DEMO_PASSWORD = 'password'; // This is a script, so hardcoding is fine for demo purposes
+  const DEMO_PASSWORD = randomBytes(32).toString('base64url'); // Not a shared login account
 
   // Check if user already exists
   const { data: existingUsers, error: listError } = await supabase.auth.admin.listUsers();
@@ -464,7 +465,7 @@ async function getOrCreateDemoUser(): Promise<string> {
       email_confirm: true,
       user_metadata: {
         full_name: 'Seed User',
-        avatar_url: 'https://source.unsplash.com/random/150x150/?avatar'
+        avatar_url: null
       }
     });
 
@@ -479,22 +480,107 @@ async function getOrCreateDemoUser(): Promise<string> {
 }
 
 
+async function generateDocumentEmbeddingWithRetry(
+  text: string,
+  maxRetries: number = 3,
+): Promise<number[]> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await generateEmbedding(text, { taskType: 'RETRIEVAL_DOCUMENT' });
+    } catch (error) {
+      const isRateLimit =
+        error instanceof Error && error.message.includes('HTTP 429');
+      if (!isRateLimit || attempt === maxRetries) {
+        throw error;
+      }
+      const delayMs = 1500 * Math.pow(2, attempt);
+      console.warn(`Rate-limited (429), retrying in ${delayMs}ms...`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw new Error('Exhausted embedding retries');
+}
+
+async function reembedAllProducts() {
+  if (!process.env.GEMINI_API_KEY?.trim()) {
+    throw new Error('Missing GEMINI_API_KEY in environment');
+  }
+  console.log(
+    'Re-embedding all existing products with gemini-embedding-001 (1536-dim, L2-normalized)...',
+  );
+
+  const { data: rows, error: fetchError } = await supabase
+    .from('products')
+    .select('id, name, description, category, tags')
+    .order('created_at', { ascending: true });
+
+  if (fetchError) {
+    throw fetchError;
+  }
+  if (!rows || rows.length === 0) {
+    console.log('No products found in database.');
+    return;
+  }
+
+  let updated = 0;
+  let failed = 0;
+
+  for (const row of rows) {
+    try {
+      const text = createProductEmbeddingText({
+        name: row.name,
+        description: row.description,
+        category: row.category,
+        tags: Array.isArray(row.tags) ? row.tags : [],
+      });
+      const embedding = await generateDocumentEmbeddingWithRetry(text);
+      const { error: updateError } = await supabase
+        .from('products')
+        .update({ embedding })
+        .eq('id', row.id);
+
+      if (updateError) {
+        console.error(
+          `Failed updating embedding for ${row.name}:`,
+          updateError.message,
+        );
+        failed++;
+      } else {
+        console.log(`✓ Re-embedded: ${row.name}`);
+        updated++;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    } catch (error) {
+      console.error(`Error re-embedding ${row.name}:`, error);
+      failed++;
+    }
+  }
+
+  console.log(
+    `\nRe-embed complete: ${updated} updated, ${failed} failed (total ${rows.length}).`,
+  );
+  if (failed > 0) process.exitCode = 1;
+}
+
 async function seedProducts() {
+  if (process.argv.includes('--reembed')) {
+    try {
+      await reembedAllProducts();
+    } catch (error) {
+      console.error('Fatal error during re-embedding:', error);
+      process.exit(1);
+    }
+    return;
+  }
+  if (process.env.ALLOW_DEMO_SEED !== 'true') throw new Error('Set ALLOW_DEMO_SEED=true only for a disposable development project');
+  if (!process.env.GEMINI_API_KEY?.trim()) throw new Error('Missing GEMINI_API_KEY in environment');
   console.log('Starting product seeding...');
 
   try {
     const DEMO_OWNER_ID = await getOrCreateDemoUser();
     
-    // Clear existing products to avoid duplicates and FK issues if running multiple times
-    console.log('Clearing existing products...');
-    const { error: deleteError } = await supabase.from('products').delete().neq('owner_id', '00000000-0000-0000-0000-000000000000'); // Delete all except dummy ID
-    if (deleteError) {
-      console.error('Error clearing products:', deleteError.message);
-      // Decide if you want to throw or continue. For seeding, often good to continue if possible.
-    } else {
-      console.log('Existing products cleared.');
-    }
-
+    // Preserve existing inventory and related records.
     let successCount = 0;
     let errorCount = 0;
 
@@ -502,9 +588,12 @@ async function seedProducts() {
       try {
         console.log(`Processing: ${product.name}...`);
 
+        const { data: existing, error: lookupError } = await supabase.from('products').select('id').eq('owner_id', DEMO_OWNER_ID).eq('name', product.name).limit(1);
+        if (lookupError) throw lookupError;
+        if (existing?.length) continue;
         // Generate embedding for the product
         const embeddingText = createProductEmbeddingText(product);
-        const embedding = await generateEmbedding(embeddingText);
+        const embedding = await generateDocumentEmbeddingWithRetry(embeddingText);
 
         // Insert product into database
         const { error } = await supabase
@@ -538,6 +627,7 @@ async function seedProducts() {
     console.log('\n=== Seeding Complete ===');
     console.log(`Successfully added: ${successCount} products`);
     console.log(`Failed: ${errorCount} products`);
+    if (errorCount) process.exitCode = 1;
 
     // Verify products in database
     const { count } = await supabase

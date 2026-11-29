@@ -1,5 +1,6 @@
 "use client";
 
+import { safeRedirect } from "@/lib/validation";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -12,12 +13,11 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirectTo") || "/marketplace";
+  const redirectTo = safeRedirect(searchParams.get("redirectTo"));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,45 +51,6 @@ export function LoginForm() {
       console.error(error);
       setError("An unexpected error occurred");
       setIsLoading(false);
-    }
-  };
-
-  const handleResetPassword = async () => {
-    if (!email) {
-      setError("Enter your email to receive a reset link.");
-      return;
-    }
-
-    setIsResetting(true);
-    setError("");
-    setInfo("");
-
-    if (
-      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    ) {
-      setError("Supabase env vars are missing. Add them to .env.local.");
-      setIsResetting(false);
-      return;
-    }
-
-    try {
-      const supabase = createClient();
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${origin}/login`,
-      });
-
-      if (error) {
-        setError(error.message);
-      } else {
-        setInfo("Password reset email sent. Check your inbox.");
-      }
-    } catch {
-      setError("Unable to send reset email. Please try again.");
-    } finally {
-      setIsResetting(false);
     }
   };
 
@@ -145,25 +106,6 @@ export function LoginForm() {
           autoComplete="current-password"
           className="bg-slate-800/50 border-purple-700/50 text-white placeholder:text-purple-400 focus-visible:ring-amber-400"
         />
-      </div>
-
-      <div className="flex items-center justify-between text-sm">
-        <label className="flex items-center gap-2 text-purple-200">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-purple-700 bg-slate-900 text-amber-400 focus:ring-amber-400"
-            defaultChecked
-          />
-          Keep me signed in
-        </label>
-        <button
-          type="button"
-          onClick={handleResetPassword}
-          disabled={isResetting}
-          className="text-amber-300 hover:text-amber-200 disabled:opacity-60"
-        >
-          {isResetting ? "Sending..." : "Forgot password?"}
-        </button>
       </div>
 
       <Button

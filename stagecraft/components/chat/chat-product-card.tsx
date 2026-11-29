@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ShoppingCart, Check } from "lucide-react";
 import { useState } from "react";
 import { addToCart } from "@/app/actions/cart";
+import { useCartStore } from "@/lib/store/cart-store";
 import { toast } from "sonner";
 
 export interface ChatProduct {
@@ -27,6 +28,7 @@ interface ChatProductCardProps {
 export function ChatProductCard({ product }: ChatProductCardProps) {
   const [added, setAdded] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { refreshCart } = useCartStore();
 
   const handleAddToCart = async () => {
     setLoading(true);
@@ -36,6 +38,7 @@ export function ChatProductCard({ product }: ChatProductCardProps) {
         toast.error(result.error);
       } else {
         setAdded(true);
+        void refreshCart();
         toast.success(`${product.name} added to cart`);
       }
     } catch {

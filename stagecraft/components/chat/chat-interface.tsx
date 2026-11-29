@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { ChatMessage } from "./chat-message";
 import { ChatProductCard, ChatProduct } from "./chat-product-card";
 import { Badge } from "@/components/ui/badge";
+import { useCartStore } from "@/lib/store/cart-store";
 import { toast } from "sonner";
 
 interface Message {
@@ -32,6 +33,7 @@ export default function ChatInterface() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { refreshCart } = useCartStore();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -51,12 +53,24 @@ export default function ChatInterface() {
     setIsLoading(true);
 
     try {
-      // Find the most recent assistant message with products to pass IDs
+      // Collect recently shown product IDs (newest first, capped at 12) so follow-up
+      // turns and clarification turns preserve authoritative catalog references.
       const allMessages = [...messages, userMessage];
-      const lastProductMessage = [...messages]
-        .reverse()
-        .find((msg) => msg.role === "assistant" && msg.products?.length);
-      const recentProductIds = lastProductMessage?.products?.map((p) => p.id);
+      const recentProductIds: string[] = [];
+      const seenProductIds = new Set<string>();
+      for (let i = messages.length - 1; i >= 0; i--) {
+        const msg = messages[i];
+        if (msg.role === "assistant" && msg.products?.length) {
+          for (const product of msg.products) {
+            if (product.id && !seenProductIds.has(product.id)) {
+              seenProductIds.add(product.id);
+              recentProductIds.push(product.id);
+              if (recentProductIds.length >= 12) break;
+            }
+          }
+        }
+        if (recentProductIds.length >= 12) break;
+      }
 
       const response = await fetch("/api/chat", {
         method: "POST",
@@ -66,7 +80,7 @@ export default function ChatInterface() {
             role: msg.role,
             content: msg.content,
           })),
-          ...(recentProductIds?.length && { recentProductIds }),
+          ...(recentProductIds.length > 0 && { recentProductIds }),
         }),
       });
 
@@ -78,19 +92,16 @@ export default function ChatInterface() {
       const assistantMessage: Message = {
         role: "assistant",
         content: data.message,
-        products: data.products,
+        products: Array.isArray(data.products) ? data.products : undefined,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
 
-      // Show toast if items were added to cart
-      if (
-        data.message &&
-        data.message.toLowerCase().includes("added") &&
-        data.message.toLowerCase().includes("cart")
-      ) {
+      // Show toast and sync header cart store when items were persisted
+      if (data.cartUpdated === true) {
+        void refreshCart();
         toast.success("Items added to cart", {
-          description: "Check your cart to review and checkout",
+          description: "Check your cart to review and preview checkout",
           icon: <ShoppingCart className="h-4 w-4" />,
         });
       }

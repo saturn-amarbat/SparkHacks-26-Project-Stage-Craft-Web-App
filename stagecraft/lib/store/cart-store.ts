@@ -1,8 +1,10 @@
 import { create } from 'zustand';
+import { getCartItems } from '@/app/actions/cart';
+import { calculateCartTotals } from '@/lib/pricing';
 
 export interface CartItem {
   id: string;
-  user_id: string;
+  user_id?: string;
   product_id: string;
   quantity: number;
   rental_start_date?: string;
@@ -22,7 +24,10 @@ export interface CartItem {
 interface CartStore {
   items: CartItem[];
   isOpen: boolean;
+  isLoading: boolean;
+  hasHydrated: boolean;
   setItems: (items: CartItem[]) => void;
+  refreshCart: () => Promise<void>;
   addItem: (item: CartItem) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -37,18 +42,38 @@ interface CartStore {
 export const useCartStore = create<CartStore>((set, get) => ({
   items: [],
   isOpen: false,
+  isLoading: false,
+  hasHydrated: false,
 
-  setItems: (items) => set({ items }),
+  setItems: (items) => set({ items, hasHydrated: true }),
+
+  refreshCart: async () => {
+    set({ isLoading: true });
+    try {
+      const result = await getCartItems();
+      if (Array.isArray(result.data)) {
+        set({ items: result.data as CartItem[], hasHydrated: true });
+      } else if (result.needsAuth) {
+        set({ items: [], hasHydrated: true });
+      }
+    } catch (error) {
+      console.error('Failed to refresh cart store:', error);
+    } finally {
+      set({ isLoading: false });
+    }
+  },
 
   addItem: (item) =>
     set((state) => {
-      const existingItem = state.items.find((i) => i.product_id === item.product_id);
+      const existingItem = state.items.find(
+        (i) => i.product_id === item.product_id,
+      );
       if (existingItem) {
         return {
           items: state.items.map((i) =>
             i.product_id === item.product_id
               ? { ...i, quantity: i.quantity + 1 }
-              : i
+              : i,
           ),
         };
       }
@@ -63,7 +88,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
   updateQuantity: (id, quantity) =>
     set((state) => ({
       items: state.items.map((item) =>
-        item.id === id ? { ...item, quantity } : item
+        item.id === id ? { ...item, quantity } : item,
       ),
     })),
 
@@ -82,20 +107,6 @@ export const useCartStore = create<CartStore>((set, get) => ({
 
   getTotalPrice: () => {
     const { items } = get();
-    return items.reduce((total, item) => {
-      if (!item.products) return total;
-
-      const itemPrice = item.products.rental_price_per_day;
-
-      // Calculate rental days if dates provided
-      let days = 1;
-      if (item.rental_start_date && item.rental_end_date) {
-        const start = new Date(item.rental_start_date);
-        const end = new Date(item.rental_end_date);
-        days = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-      }
-
-      return total + (itemPrice * days * item.quantity);
-    }, 0);
+    return calculateCartTotals(items).subtotal;
   },
 }));

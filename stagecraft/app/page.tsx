@@ -24,8 +24,8 @@ export default function Home() {
           </h1>
           
           <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            The professional marketplace for costumes, props, and equipment. 
-            Powered by Gemini AI to help you find exactly what your production needs.
+            A prototype marketplace for costumes, props, and equipment. 
+            Powered by Google Gemini to help you find exactly what your production needs.
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
@@ -58,7 +58,7 @@ export default function Home() {
                     <h3 className="text-3xl font-bold mb-4 tracking-tight">Semantic Search</h3>
                     <p className="text-muted-foreground text-lg max-w-md">
                       Don&apos;t just keyword search. Describe your character, the era, and the mood. 
-                      Our AI understands &quot;1920s gloomy Hamlet&quot; and builds the perfect bundle.
+                      Our AI understands &quot;1920s gloomy Hamlet&quot; and retrieves related items from the catalog.
                     </p>
                   </div>
                   <div className="mt-8 rounded-xl bg-black/40 border border-white/10 p-4 backdrop-blur-md translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
@@ -71,7 +71,7 @@ export default function Home() {
                       &gt; &quot;I need a costume for a cyberpunk mercenary&quot;
                     </p>
                     <p className="font-mono text-sm text-muted-foreground mt-2">
-                      Searching inventory... found 12 matches.
+                      Example query — results depend on the catalog.
                     </p>
                   </div>
                 </div>
@@ -88,9 +88,9 @@ export default function Home() {
                   <div className="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center mb-4">
                     <Globe className="w-5 h-5 text-rose-400" />
                   </div>
-                  <h3 className="text-xl font-bold mb-2">Global Marketplace</h3>
+                  <h3 className="text-xl font-bold mb-2">Theatrical Marketplace</h3>
                   <p className="text-muted-foreground text-sm">
-                    Connect with professional theaters and rental houses worldwide.
+                    Browse costumes, props, and equipment in the available catalog.
                   </p>
                 </div>
                 <Link href="/marketplace" className="flex items-center text-sm font-medium text-rose-400 mt-4 group-hover:translate-x-1 transition-transform">

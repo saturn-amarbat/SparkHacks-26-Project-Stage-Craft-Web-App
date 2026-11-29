@@ -9,6 +9,10 @@ import { Label } from '@/components/ui/label';
 import { addToCart } from '@/app/actions/cart';
 import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/lib/store/cart-store';
+import {
+  calculateLineItemTotal,
+  calculateRentalDays,
+} from '@/lib/pricing';
 import { toast } from 'sonner';
 import { ShoppingCart, Sparkles, Calendar, Tag } from 'lucide-react';
 import { FadeIn } from '@/components/ui/motion';
@@ -36,9 +40,22 @@ export function ProductDetail({ product }: ProductDetailProps) {
   const [endDate, setEndDate] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-  const { openCart } = useCartStore();
+  const { openCart, refreshCart } = useCartStore();
 
   const handleAddToCart = async () => {
+    if ((startDate && !endDate) || (!startDate && endDate)) {
+      toast.error('Incomplete rental dates', {
+        description: 'Select both a start date and an end date, or leave both empty.',
+      });
+      return;
+    }
+    if (startDate && endDate && startDate > endDate) {
+      toast.error('Invalid rental dates', {
+        description: 'End date must be on or after the start date.',
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
       const dates =
@@ -49,6 +66,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
       const result = await addToCart(product.id, dates);
 
       if (result.success) {
+        await refreshCart();
         toast.success('Added to cart!', {
           description: `${product.name} is ready for checkout`,
           icon: <Sparkles className="h-4 w-4" />,
@@ -85,17 +103,14 @@ export function ProductDetail({ product }: ProductDetailProps) {
     }
   };
 
+  const rentalDays = calculateRentalDays(startDate, endDate);
   const calculateTotal = () => {
-    if (!startDate || !endDate) return product.rental_price_per_day;
-
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const days = Math.max(
+    return calculateLineItemTotal(
+      product.rental_price_per_day,
       1,
-      Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+      startDate,
+      endDate,
     );
-
-    return product.rental_price_per_day * days;
   };
 
   return (
@@ -198,10 +213,14 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 </div>
               </div>
 
-              {startDate && endDate && (
+              {startDate && endDate && startDate <= endDate && (
                 <div className="flex justify-between items-center p-4 bg-primary/10 rounded-xl border border-primary/20">
-                  <span className="font-medium">Total Cost</span>
-                  <span className="text-2xl font-bold text-primary">${calculateTotal()}</span>
+                  <span className="font-medium">
+                    Estimated Total ({rentalDays} {rentalDays === 1 ? 'day' : 'days'})
+                  </span>
+                  <span className="text-2xl font-bold text-primary">
+                    ${calculateTotal().toFixed(2)}
+                  </span>
                 </div>
               )}
 

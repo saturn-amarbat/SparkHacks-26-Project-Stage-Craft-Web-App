@@ -1,47 +1,30 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import {
+  fixtureGetProductById,
+  fixtureQueryProducts,
+  isDemoFixturesEnabled,
+} from '@/lib/demo/fixtures';
+import { queryCatalogProducts } from '@/lib/products-service';
 
 export async function getProducts(filters?: {
   category?: 'Costume' | 'Prop' | 'Equipment';
   limit?: number;
   searchQuery?: string;
 }) {
-  try {
-    const supabase = await createClient();
-
-    let query = supabase
-      .from('products')
-      .select('*, profiles(full_name, avatar_url)')
-      .eq('available', true);
-
-    if (filters?.category) {
-      query = query.eq('category', filters.category);
-    }
-
-    if (filters?.searchQuery) {
-      query = query.ilike('name', `%${filters.searchQuery}%`);
-    }
-
-    query = query
-      .order('created_at', { ascending: false })
-      .limit(filters?.limit || 50);
-
-    const { data, error } = await query;
-
-    if (error) {
-      console.error('Error fetching products:', error);
-      return { data: null, error: error.message };
-    }
-
-    return { data, error: null };
-  } catch (error) {
-    console.error('Unexpected error fetching products:', error);
-    return { data: null, error: 'Failed to fetch products' };
+  if (isDemoFixturesEnabled()) {
+    return fixtureQueryProducts(filters);
   }
+  const supabase = await createClient();
+  return queryCatalogProducts(supabase, filters);
 }
 
 export async function getProductById(id: string) {
+  if (isDemoFixturesEnabled()) {
+    return fixtureGetProductById(id);
+  }
+
   try {
     const supabase = await createClient();
 
@@ -64,6 +47,10 @@ export async function getProductById(id: string) {
 }
 
 export async function getFeaturedProducts(limit: number = 6) {
+  if (isDemoFixturesEnabled()) {
+    return fixtureQueryProducts({ limit });
+  }
+
   try {
     const supabase = await createClient();
 
