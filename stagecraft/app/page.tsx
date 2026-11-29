@@ -1,126 +1,177 @@
 import Link from "next/link";
+import { getFeaturedProducts } from "@/app/actions/products";
+import { ProductCard } from "@/components/product/product-card";
 import { Button } from "@/components/ui/button";
-import { FadeIn, StaggerContainer, StaggerItem, HoverCard } from "@/components/ui/motion";
+import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/motion";
 import { ArrowRight, Search, Sparkles, Globe } from "lucide-react";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const { data: featuredProducts } = await getFeaturedProducts(4);
+  const featured = (featuredProducts || []).slice(0, 4);
+
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden pt-20">
-      {/* Hero Section */}
-      <main className="container mx-auto px-6 py-24 md:py-32">
-        <FadeIn className="text-center space-y-8 max-w-4xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary text-secondary-foreground text-sm font-medium mb-4">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
-            </span>
-            New Feature: AI-Powered Costume Search, Try it out!!
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden pt-16">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-24 space-y-20">
+        {/* Hero Section */}
+        <FadeIn className="text-center space-y-6 max-w-3xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border bg-secondary/70 text-foreground text-xs sm:text-sm font-medium">
+            <span className="h-2 w-2 rounded-full bg-violet-700" />
+            Theatrical Costumes, Props &amp; Stage Equipment
           </div>
-          
-          <h1 className="text-5xl md:text-7xl font-bold tracking-tight leading-tight bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/50 pb-2 font-heading">
+
+          <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.08] font-heading text-foreground">
             Theatrical rentals.
             <br />
             Reimagined.
           </h1>
-          
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            A prototype marketplace for costumes, props, and equipment. 
-            Powered by Google Gemini to help you find exactly what your production needs.
+
+          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            Source period costumes, hand props, and stage lighting by character
+            or production mood. Powered by hybrid search and atomic reservation
+            scheduling.
           </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
+
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
             <Link href="/marketplace">
-              <Button size="lg" className="rounded-full px-8 h-12 text-base shadow-lg shadow-purple-500/20 bg-foreground text-background hover:bg-foreground/90 transition-all hover:scale-105">
+              <Button size="lg" className="w-full sm:w-auto rounded-full px-8 h-11 text-sm sm:text-base">
                 Browse Marketplace
               </Button>
             </Link>
             <Link href="/chat">
-              <Button size="lg" variant="outline" className="rounded-full px-8 h-12 text-base backdrop-blur-sm hover:bg-secondary/50 transition-all hover:scale-105 group">
-                <Sparkles className="w-4 h-4 mr-2 text-purple-500 group-hover:text-purple-400 transition-colors" />
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full sm:w-auto rounded-full px-8 h-11 text-sm sm:text-base border-border hover:bg-secondary/70"
+              >
+                <Sparkles className="w-4 h-4 mr-2 text-violet-700" />
                 Ask AI Assistant
               </Button>
             </Link>
           </div>
         </FadeIn>
 
-        {/* Bento Grid Features */}
-        <StaggerContainer className="grid md:grid-cols-3 md:grid-rows-2 gap-6 mt-32 max-w-6xl mx-auto h-[800px] md:h-[600px]">
-          {/* Large Card */}
+        {/* Bento Overview */}
+        <StaggerContainer className="grid md:grid-cols-3 md:grid-rows-2 gap-6">
           <StaggerItem className="md:col-span-2 md:row-span-2">
-            <HoverCard className="h-full">
-              <div className="glass-card h-full rounded-3xl p-8 relative overflow-hidden group">
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                <div className="relative z-10 h-full flex flex-col justify-between">
-                  <div>
-                    <div className="w-12 h-12 rounded-2xl bg-purple-500/20 flex items-center justify-center mb-6">
-                      <Search className="w-6 h-6 text-purple-400" />
-                    </div>
-                    <h3 className="text-3xl font-bold mb-4 tracking-tight">Semantic Search</h3>
-                    <p className="text-muted-foreground text-lg max-w-md">
-                      Don&apos;t just keyword search. Describe your character, the era, and the mood. 
-                      Our AI understands &quot;1920s gloomy Hamlet&quot; and retrieves related items from the catalog.
-                    </p>
-                  </div>
-                  <div className="mt-8 rounded-xl bg-black/40 border border-white/10 p-4 backdrop-blur-md translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                    <div className="flex gap-3 mb-3">
-                      <div className="w-2 h-2 rounded-full bg-red-500" />
-                      <div className="w-2 h-2 rounded-full bg-yellow-500" />
-                      <div className="w-2 h-2 rounded-full bg-green-500" />
-                    </div>
-                    <p className="font-mono text-sm text-purple-300">
-                      &gt; &quot;I need a costume for a cyberpunk mercenary&quot;
-                    </p>
-                    <p className="font-mono text-sm text-muted-foreground mt-2">
-                      Example query — results depend on the catalog.
-                    </p>
-                  </div>
+            <div className="h-full rounded-2xl border border-border bg-card p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-xs">
+              <div className="space-y-4">
+                <div className="w-11 h-11 rounded-xl bg-secondary border border-border flex items-center justify-center">
+                  <Search className="w-5 h-5 text-violet-700" />
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold font-heading tracking-tight">
+                  Scene &amp; Character Search
+                </h2>
+                <p className="text-muted-foreground text-base leading-relaxed max-w-xl">
+                  Search beyond exact keywords. Describe your character, era, or
+                  lighting cue to retrieve matching catalog pieces with date
+                  conflict verification.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-border bg-secondary/50 p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span className="font-mono uppercase tracking-wider">
+                    Example Scene Prompt
+                  </span>
+                  <Link
+                    href="/chat"
+                    className="font-medium text-foreground hover:underline underline-offset-2"
+                  >
+                    Try in Assistant →
+                  </Link>
+                </div>
+                <p className="font-mono text-sm text-foreground bg-background border border-border rounded-lg px-3.5 py-2.5">
+                  &quot;1920s noir Hamlet — formal attire and graveyard skull
+                  prop&quot;
+                </p>
+                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                  <span className="rounded-md bg-background border border-border px-2.5 py-1 text-foreground font-medium">
+                    1920s Black Tuxedo · $45/day
+                  </span>
+                  <span className="rounded-md bg-background border border-border px-2.5 py-1 text-foreground font-medium">
+                    Replica Human Skull (Yorick) · $15/day
+                  </span>
                 </div>
               </div>
-            </HoverCard>
+            </div>
           </StaggerItem>
 
-          {/* Marketplace Card */}
           <StaggerItem>
-            <HoverCard className="h-full">
-              <div className="glass-card h-full rounded-3xl p-6 relative overflow-hidden group flex flex-col justify-between">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-rose-500/20 blur-3xl rounded-full -mr-10 -mt-10" />
-                <div>
-                  <div className="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center mb-4">
-                    <Globe className="w-5 h-5 text-rose-400" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-2">Theatrical Marketplace</h3>
-                  <p className="text-muted-foreground text-sm">
-                    Browse costumes, props, and equipment in the available catalog.
-                  </p>
+            <div className="h-full rounded-2xl border border-border bg-card p-6 flex flex-col justify-between gap-6 shadow-xs">
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-secondary border border-border flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-violet-700" />
                 </div>
-                <Link href="/marketplace" className="flex items-center text-sm font-medium text-rose-400 mt-4 group-hover:translate-x-1 transition-transform">
-                  Explore <ArrowRight className="w-4 h-4 ml-1" />
-                </Link>
+                <h3 className="text-xl font-bold font-heading">
+                  Theatrical Marketplace
+                </h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  Filter curated costumes, hand props, and stage tech by period,
+                  category, and daily rate.
+                </p>
               </div>
-            </HoverCard>
+              <Link
+                href="/marketplace"
+                className="inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors"
+              >
+                Explore catalog <ArrowRight className="w-4 h-4 ml-1" />
+              </Link>
+            </div>
           </StaggerItem>
 
-          {/* Gigs Card */}
           <StaggerItem>
-            <HoverCard className="h-full">
-              <div className="glass-card h-full rounded-3xl p-6 relative overflow-hidden group flex flex-col justify-between">
-                 <div className="absolute bottom-0 left-0 w-32 h-32 bg-amber-500/20 blur-3xl rounded-full -ml-10 -mb-10" />
-                <div>
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center mb-4">
-                    <Sparkles className="w-5 h-5 text-amber-400" />
-                  </div>
-                  <h3 className="text-xl font-bold mb-2">Gigs & Casting</h3>
-                  <p className="text-muted-foreground text-sm">
-                    Find your next role or hire the perfect crew for your production.
-                  </p>
+            <div className="h-full rounded-2xl border border-border bg-card p-6 flex flex-col justify-between gap-6 shadow-xs">
+              <div className="space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-secondary border border-border flex items-center justify-center">
+                  <Sparkles className="w-5 h-5 text-violet-700" />
                 </div>
-                <Link href="/gigs" className="flex items-center text-sm font-medium text-amber-400 mt-4 group-hover:translate-x-1 transition-transform">
-                  View Gigs <ArrowRight className="w-4 h-4 ml-1" />
-                </Link>
+                <h3 className="text-xl font-bold font-heading">
+                  Gigs &amp; Casting
+                </h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  Browse open theater roles, fight choreography calls, and
+                  production crew opportunities.
+                </p>
               </div>
-            </HoverCard>
+              <Link
+                href="/gigs"
+                className="inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors"
+              >
+                View gigs <ArrowRight className="w-4 h-4 ml-1" />
+              </Link>
+            </div>
           </StaggerItem>
         </StaggerContainer>
+
+        {/* Featured Catalog Strip */}
+        {featured.length > 0 && (
+          <section className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-bold font-heading">
+                  Featured Catalog
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Available rentals ready for production scheduling.
+                </p>
+              </div>
+              <Link
+                href="/marketplace"
+                className="inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors shrink-0"
+              >
+                View full catalog <ArrowRight className="w-4 h-4 ml-1" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {featured.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

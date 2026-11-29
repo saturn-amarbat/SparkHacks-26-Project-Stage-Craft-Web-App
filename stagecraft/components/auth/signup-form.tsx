@@ -53,14 +53,13 @@ export function SignupForm() {
       }
 
       if (!data.session) {
-        setInfo("Account created! Check your email to confirm and sign in.");
+        setInfo("Account created. Check your email to confirm and sign in.");
         setIsLoading(false);
         return;
       }
 
-      setInfo("Account created! Redirecting...");
-
-      // Redirect to marketplace or the original requested page after successful signup
+      setInfo("Account created. Redirecting...");
+      window.dispatchEvent(new Event("stagecraft:auth-changed"));
       router.push(redirectTo);
       router.refresh();
     } catch (error) {
@@ -71,103 +70,89 @@ export function SignupForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <div className="bg-red-500/10 border border-red-500/50 text-red-400 px-4 py-3 rounded">
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+        >
           {error}
         </div>
       )}
       {info && (
-        <div className="bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 px-4 py-3 rounded">
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-600/30 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800"
+        >
           {info}
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor="fullName" className="text-purple-200">
-          Full Name
-        </Label>
+      <div className="space-y-1.5">
+        <Label htmlFor="signup-full-name">Full Name</Label>
         <Input
-          id="fullName"
+          id="signup-full-name"
           type="text"
-          placeholder="Jane Doe"
+          placeholder="Jordan Taylor"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           required
           autoComplete="name"
-          className="bg-slate-800/50 border-purple-700/50 text-white placeholder:text-purple-400 focus-visible:ring-amber-400"
         />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="email" className="text-purple-200">
-          Email
-        </Label>
+      <div className="space-y-1.5">
+        <Label htmlFor="signup-email">Email</Label>
         <Input
-          id="email"
+          id="signup-email"
           type="email"
-          placeholder="you@example.com"
+          placeholder="you@production.org"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
           autoComplete="email"
-          className="bg-slate-800/50 border-purple-700/50 text-white placeholder:text-purple-400 focus-visible:ring-amber-400"
         />
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label htmlFor="password" className="text-purple-200">
-            Password
-          </Label>
+          <Label htmlFor="signup-password">Password</Label>
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            className="text-xs text-amber-300 hover:text-amber-200"
+            className="text-xs font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
           >
             {showPassword ? "Hide" : "Show"}
           </button>
         </div>
         <Input
-          id="password"
+          id="signup-password"
           type={showPassword ? "text" : "password"}
-          placeholder="••••••••"
+          placeholder="Minimum 6 characters"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
           minLength={6}
           autoComplete="new-password"
-          className="bg-slate-800/50 border-purple-700/50 text-white placeholder:text-purple-400 focus-visible:ring-amber-400"
         />
-        <p className="text-xs text-purple-400">At least 6 characters.</p>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="confirmPassword" className="text-purple-200">
-          Confirm Password
-        </Label>
+      <div className="space-y-1.5">
+        <Label htmlFor="signup-confirm-password">Confirm Password</Label>
         <Input
-          id="confirmPassword"
+          id="signup-confirm-password"
           type={showPassword ? "text" : "password"}
-          placeholder="••••••••"
+          placeholder="Re-enter password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           required
           minLength={6}
           autoComplete="new-password"
-          className="bg-slate-800/50 border-purple-700/50 text-white placeholder:text-purple-400 focus-visible:ring-amber-400"
         />
-        <p className="text-xs text-purple-400">
-          Make sure it matches your password.
-        </p>
       </div>
 
-      <Button
-        type="submit"
-        className="w-full bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 shadow-lg shadow-amber-500/20"
-        disabled={isLoading}
-      >
-        {isLoading ? "Creating account..." : "Sign Up"}
+      <Button type="submit" className="w-full h-10" disabled={isLoading}>
+        {isLoading ? "Creating account..." : "Create Account"}
       </Button>
     </form>
   );

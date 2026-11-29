@@ -13,6 +13,7 @@ interface DemoSignInButtonProps {
   redirectTo?: string;
   className?: string;
   variant?: 'default' | 'outline' | 'secondary';
+  onSuccess?: () => void | Promise<void>;
 }
 
 export function DemoSignInButton({
@@ -20,6 +21,7 @@ export function DemoSignInButton({
   redirectTo = '/marketplace',
   className,
   variant = 'outline',
+  onSuccess,
 }: DemoSignInButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -35,8 +37,13 @@ export function DemoSignInButton({
         return;
       }
       await refreshCart();
+      window.dispatchEvent(new Event('stagecraft:auth-changed'));
       toast.success('Signed in to Demo Account');
-      router.push(redirectTo);
+      if (onSuccess) {
+        await onSuccess();
+      } else {
+        router.push(redirectTo);
+      }
       router.refresh();
     } catch {
       toast.error('Failed to start demo session');
@@ -72,7 +79,7 @@ export function DemoSignInButton({
       disabled={isLoading}
       className={className}
     >
-      <Sparkles className="w-4 h-4 mr-2 text-amber-400" />
+      <Sparkles className="w-4 h-4 mr-2 text-violet-700 dark:text-violet-300" />
       {isLoading ? 'Starting Demo...' : 'Try Demo Account'}
     </Button>
   );
