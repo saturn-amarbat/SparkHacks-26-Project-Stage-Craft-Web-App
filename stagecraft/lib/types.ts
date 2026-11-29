@@ -1,5 +1,16 @@
 import { z } from 'zod';
 
+export function isSafeImageSrc(value: string): boolean {
+  if (!value || /[\\\x00-\x20]/.test(value)) return false;
+  if (value.startsWith('/') && !value.startsWith('//')) return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 // Product Category Enum
 export const ProductCategory = z.enum(['Costume', 'Prop', 'Equipment']);
 export type ProductCategory = z.infer<typeof ProductCategory>;
@@ -13,7 +24,9 @@ export const ProductSchema = z.object({
   tags: z.array(z.string()),
   rental_price_per_day: z.number().positive(),
   purchase_price: z.number().positive().optional(),
-  image_url: z.string().url(),
+  image_url: z.string().refine(isSafeImageSrc, {
+    message: 'Image URL must be a safe http(s) URL or root-relative path',
+  }),
   owner_id: z.string().uuid(),
   created_at: z.string().datetime(),
   updated_at: z.string().datetime(),

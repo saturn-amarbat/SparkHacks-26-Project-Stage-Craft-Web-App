@@ -53,7 +53,7 @@ export function RentalHistory({ rentals }: RentalHistoryProps) {
                 <div className="flex items-center gap-3">
                   <div className="relative w-12 h-12 rounded overflow-hidden">
                     <Image
-                      src={rental.products?.image_url || '/placeholder.jpg'}
+                      src={rental.products?.image_url || '/product-placeholder.svg'}
                       alt={rental.products?.name || 'Product'}
                       fill
                       className="object-cover"

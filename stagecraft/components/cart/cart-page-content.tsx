@@ -206,7 +206,8 @@ export function CartPageContent({ items: initialItems }: CartPageContentProps) {
       {/* Order Summary */}
       <div className="md:col-span-1">
         <div className="border rounded-lg p-6 sticky top-4">
-          <h2 className="text-2xl font-bold mb-4">Order Summary</h2>
+          <h2 className="text-2xl font-bold mb-4">Rental estimate</h2>
+          <p className="text-sm text-muted-foreground mb-4">Demo only. No payment, reservation, or confirmation email is created. Tax is an illustrative estimate.</p>
 
           <div className="space-y-3 mb-6">
             <div className="flex justify-between">
@@ -229,7 +230,7 @@ export function CartPageContent({ items: initialItems }: CartPageContentProps) {
             size="lg"
             disabled={isUpdating}
           >
-            Proceed to Checkout
+            Preview checkout (demo)
           </Button>
 
           <Link href="/marketplace">

@@ -10,7 +10,7 @@ create table if not exists profiles (
   avatar_url text,
   bio text,
   role text check (role in ('buyer', 'seller', 'both')) default 'buyer',
-  created_at timestamp +with time zone default timezone('utc'::text, now()) not null,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 

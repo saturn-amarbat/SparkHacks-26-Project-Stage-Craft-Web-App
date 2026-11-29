@@ -1,3 +1,4 @@
+import { resolveCartProductIds } from "@/lib/validation";
 import OpenAI from "openai";
 import {
   inventorySemanticSearch,
@@ -69,7 +70,7 @@ const tools: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     function: {
       name: "create_cart_bundle",
       description:
-        "Add multiple items to the user's shopping cart at once. Use this after finding suitable products to pre-fill their cart. This is the key action that demonstrates anticipating customer needs.",
+        "Add multiple items to the user's shopping cart at once. Use this after finding suitable products to pre-fill their cart. Only use this for items the user explicitly requests.",
       parameters: {
         type: "object",
         properties: {
@@ -258,10 +259,7 @@ export async function POST(req: Request) {
             const filteredRequestedIds = validRequestedIds.filter((id: string) =>
               knownIds.has(id),
             );
-            const finalProductIds =
-              filteredRequestedIds.length > 0
-                ? filteredRequestedIds
-                : Array.from(knownIds);
+            const finalProductIds = resolveCartProductIds(filteredRequestedIds, knownIds);
 
             if (finalProductIds.length === 0) {
               functionResult = {
@@ -281,7 +279,7 @@ export async function POST(req: Request) {
                 functionResult = {
                   ...(functionResult as Record<string, unknown>),
                   resolved_product_ids: finalProductIds,
-                  used_fallback: filteredRequestedIds.length === 0,
+                  used_fallback: false,
                 };
               }
             }

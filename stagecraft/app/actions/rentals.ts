@@ -1,5 +1,6 @@
 "use server";
 
+import { rentalOverlapFilters } from "@/lib/validation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function checkAvailability(
@@ -10,13 +11,15 @@ export async function checkAvailability(
   try {
     const supabase = await createClient();
 
+    const range = rentalOverlapFilters(startDate, endDate);
     // Check for overlapping rentals
     const { data: conflicts, error } = await supabase
       .from("rentals")
       .select("*")
       .eq("product_id", productId)
       .in("status", ["pending", "confirmed", "active"])
-      .or(`start_date.lte.${endDate},end_date.gte.${startDate}`);
+      .lte("start_date", range.startOnOrBefore)
+      .gte("end_date", range.endOnOrAfter);
 
     if (error) {
       console.error("Error checking availability:", error);

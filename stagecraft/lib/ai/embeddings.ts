@@ -25,7 +25,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
 
 /**
  * Generate embeddings for multiple texts in batch
- * OpenAI supports up to 100 texts per request
+ * This helper imposes an application-level cap of 100 texts per request
  * Returns an array of 1536-dimensional vectors
  */
 export async function generateEmbeddingsBatch(
