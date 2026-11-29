@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Header } from "@/components/layout/header";
+import { Footer } from "@/components/layout/footer";
 import { CartSheet } from "@/components/cart/cart-sheet";
 import { Toaster } from "sonner";
 import { SmoothScroll } from "@/components/ui/smooth-scroll";
@@ -31,8 +32,9 @@ const playfair = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "StageCraft - AI-Powered Theatrical Marketplace",
-  description: "Rent costumes, props, and equipment with intelligent AI recommendations for your theatrical productions",
+  title: "StageCraft — Theatrical Costumes, Props & Stage Equipment",
+  description:
+    "Costumes, props, and stage equipment for theater and film. Search by scene, period, or item—check dates and submit a reservation request in minutes.",
 };
 
 export default function RootLayout({
@@ -46,8 +48,11 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} ${inter.variable} antialiased`}
       >
         <SmoothScroll>
-          <Header />
-          {children}
+          <div className="min-h-screen flex flex-col">
+            <Header />
+            <div className="flex-1">{children}</div>
+            <Footer />
+          </div>
           <CartSheet />
           <Toaster position="top-right" richColors />
         </SmoothScroll>

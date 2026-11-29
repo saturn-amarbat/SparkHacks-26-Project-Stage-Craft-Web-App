@@ -183,11 +183,11 @@ export function GigCard({ gig }: GigProps) {
               {submitted ? (
                 <div className="rounded-lg border border-emerald-600/30 bg-emerald-50 p-4 space-y-1">
                   <p className="font-semibold text-emerald-800">
-                    Inquiry note recorded (preview)
+                    Inquiry recorded
                   </p>
                   <p className="text-xs text-emerald-900/80">
-                    This prototype does not yet dispatch external emails to
-                    casting directors.
+                    Your note was saved for this session. Direct email dispatch
+                    to casting directors is not connected.
                   </p>
                 </div>
               ) : (

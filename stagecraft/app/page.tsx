@@ -28,9 +28,9 @@ export default async function Home() {
           </h1>
 
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Source period costumes, hand props, and stage lighting by character
-            or production mood. Powered by hybrid search and atomic reservation
-            scheduling.
+            Costumes, props, and stage equipment for theater and film. Search
+            by scene, period, or item—check dates and submit a reservation
+            request in minutes.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
@@ -65,8 +65,8 @@ export default async function Home() {
                 </h2>
                 <p className="text-muted-foreground text-base leading-relaxed max-w-xl">
                   Search beyond exact keywords. Describe your character, era, or
-                  lighting cue to retrieve matching catalog pieces with date
-                  conflict verification.
+                  lighting cue to find matching inventory and verify available
+                  rental dates.
                 </p>
               </div>
 

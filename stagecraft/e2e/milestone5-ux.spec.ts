@@ -100,4 +100,19 @@ test.describe('Milestone 5 UX/UI & responsive guarantees', () => {
       expect(src).not.toContain('product-placeholder.svg');
     }
   });
+
+  test('site footer renders honest demo disclosure and confident product copy', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page).toHaveTitle(/StageCraft — Theatrical Costumes/i);
+    await expect(
+      page.locator('footer').getByText(
+        /Demo catalog — reservation requests are saved for demonstration without billing or physical fulfillment\./i,
+      ),
+    ).toBeVisible();
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText.toLowerCase()).not.toContain('prototype marketplace');
+    expect(bodyText.toLowerCase()).not.toContain('powered by google gemini');
+  });
 });
