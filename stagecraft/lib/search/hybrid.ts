@@ -300,7 +300,7 @@ async function generateEmbeddingWithTimeout(
   } catch (error) {
     console.warn(
       "Semantic embedding unavailable; falling back to lexical search:",
-      error instanceof Error ? error.message : "unknown error",
+      error instanceof Error ? error.name : "Error",
     );
     return null;
   } finally {

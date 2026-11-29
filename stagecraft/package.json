@@ -9,6 +9,7 @@
     "lint": "eslint",
     "seed": "tsx --env-file=.env.local scripts/seed-products.ts",
     "seed:gigs": "tsx --env-file=.env.local scripts/seed-gigs.ts",
+    "eval:search": "tsx scripts/eval-search.ts",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
