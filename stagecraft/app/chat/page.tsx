@@ -1,9 +1,6 @@
 import { cookies } from 'next/headers';
-import Link from 'next/link';
 import ChatInterface from '@/components/chat/chat-interface';
-import { DemoSignInButton } from '@/components/auth/demo-signin-button';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   DEMO_SESSION_COOKIE,
   hasConfiguredDemoAccount,
@@ -37,57 +34,46 @@ async function checkChatSession(): Promise<boolean> {
   }
 }
 
-export default async function ChatPage() {
+interface ChatPageProps {
+  searchParams: Promise<{ q?: string | string[] }>;
+}
+
+export default async function ChatPage({ searchParams }: ChatPageProps) {
+  const params = await searchParams;
+  const rawQ = Array.isArray(params.q) ? params.q[0] : params.q;
+  const initialQuery = (rawQ ?? '').trim().slice(0, 400);
+
   const isAuthenticated = await checkChatSession();
   const demoAvailable = hasConfiguredDemoAccount();
   const demoFixtures = isDemoFixturesEnabled();
 
   return (
-    <div className="container mx-auto px-4 h-[calc(100vh-4rem)] pt-20">
-      <div className="h-full flex flex-col">
-        <div className="py-4 border-b flex items-center justify-between gap-4">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[calc(100vh-1rem)] pt-20 pb-4">
+      <div className="h-full flex flex-col rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between gap-4 bg-background">
           <div>
-            <h1 className="text-2xl font-bold">AI Assistant</h1>
-            <p className="text-sm text-muted-foreground">
-              Describe your role. We&apos;ll find matching items and add them to
-              your cart when you ask.
+            <h1 className="text-xl sm:text-2xl font-bold font-heading">
+              AI Assistant
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Describe your scene, check rental availability, and add matching
+              items to your cart.
             </p>
           </div>
           {demoFixtures && (
-            <Badge variant="secondary">Local Demo Fixtures</Badge>
+            <Badge variant="secondary" className="shrink-0">
+              Local Demo Fixtures
+            </Badge>
           )}
         </div>
 
-        {isAuthenticated ? (
-          <div className="flex-1 overflow-hidden">
-            <ChatInterface />
-          </div>
-        ) : (
-          <div className="flex-1 flex items-center justify-center p-6">
-            <div className="max-w-md w-full border rounded-2xl p-6 text-center space-y-4 bg-card">
-              <h2 className="text-xl font-semibold">
-                Sign in to use the AI Assistant
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                The assistant searches theatrical inventory and saves items
-                directly to your account&apos;s cart.
-              </p>
-              <div className="flex flex-col gap-3 pt-2">
-                <DemoSignInButton
-                  demoAvailable={demoAvailable}
-                  redirectTo="/chat"
-                  variant="default"
-                  className="w-full"
-                />
-                <Link href="/login?redirectTo=/chat">
-                  <Button variant="outline" className="w-full">
-                    Sign in with Email
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
+        <div className="flex-1 min-h-0">
+          <ChatInterface
+            initialAuthenticated={isAuthenticated}
+            demoAvailable={demoAvailable}
+            initialQuery={initialQuery}
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,6 @@
 import { getGigs } from '@/app/actions/gigs';
 import { GigCard } from '@/components/gig/gig-card';
 import { PostGigForm } from '@/components/gig/post-gig-form';
-import { StaggerContainer, StaggerItem } from '@/components/ui/motion';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,14 +8,14 @@ export default async function GigsPage() {
   const { data: gigs, error } = await getGigs();
 
   return (
-    <div className="container mx-auto px-4 py-8 pt-24">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pt-24">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-6 border-b border-border">
         <div>
-          <h1 className="text-5xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-primary via-amber-600 to-amber-500 mb-3">
-            Gigs
+          <h1 className="text-3xl sm:text-4xl font-bold font-heading mb-1.5">
+            Gigs &amp; Casting
           </h1>
-          <p className="text-foreground/80 mt-2 text-lg font-medium">
-            Casting calls and crew opportunities.
+          <p className="text-muted-foreground">
+            Casting calls, production design roles, and crew opportunities.
           </p>
         </div>
 
@@ -24,23 +23,23 @@ export default async function GigsPage() {
       </div>
 
       {error ? (
-        <div className="text-center py-12 bg-destructive/10 rounded-xl border-2 border-destructive/50">
-          <p className="text-destructive text-lg font-semibold">Error loading gigs.</p>
+        <div className="text-center py-12 bg-destructive/5 rounded-xl border border-destructive/30">
+          <p className="text-destructive font-medium">Error loading gigs.</p>
         </div>
       ) : !gigs || gigs.length === 0 ? (
-        <div className="text-center py-24 bg-muted/40 rounded-xl border-2 border-dashed border-primary/30">
-          <h3 className="text-2xl font-bold mb-3 text-foreground">No gigs yet</h3>
-          <p className="text-foreground/70 mb-6 text-base font-medium">Post the first one.</p>
+        <div className="text-center py-20 bg-muted/20 rounded-xl border border-dashed border-border space-y-3">
+          <h3 className="text-xl font-bold text-foreground">No gigs yet</h3>
+          <p className="text-sm text-muted-foreground">
+            Post the first casting call or crew listing for your production.
+          </p>
           <PostGigForm />
         </div>
       ) : (
-        <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {gigs.map((gig) => (
-            <StaggerItem key={gig.id} className="h-full">
-              <GigCard gig={gig} />
-            </StaggerItem>
+            <GigCard key={gig.id} gig={gig} />
           ))}
-        </StaggerContainer>
+        </div>
       )}
     </div>
   );

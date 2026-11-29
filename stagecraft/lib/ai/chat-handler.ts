@@ -397,6 +397,7 @@ export async function handleChatRequest(
 
     const currentTurnProductsMap = new Map<string, CatalogProduct>();
     let cartUpdated = false;
+    let availabilityChecked = false;
     let totalItemsAdded = 0;
     const addedProductIdSet = new Set<string>();
 
@@ -503,12 +504,16 @@ export async function handleChatRequest(
                   error: `Invalid availability arguments: ${args.error.issues[0]?.message || "invalid input"}`,
                 };
               } else {
-                functionResult = await checkAvail(
+                const availResult = await checkAvail(
                   supabase,
                   args.data.product_id,
                   args.data.start_date,
                   args.data.end_date,
                 );
+                if (availResult.success) {
+                  availabilityChecked = true;
+                }
+                functionResult = availResult;
               }
             } else if (functionName === "create_cart_bundle") {
               const args = CreateCartBundleArgsSchema.safeParse(rawArgs);
@@ -599,6 +604,8 @@ export async function handleChatRequest(
       {
         message: finalMessageContent,
         ...(responseProducts.length > 0 && { products: responseProducts }),
+        ...(searchMode !== "none" && { searchMode }),
+        ...(availabilityChecked && { availabilityChecked: true }),
         cartUpdated,
         itemsAdded: totalItemsAdded,
         ...(addedProductIds.length > 0 && { addedProductIds }),
