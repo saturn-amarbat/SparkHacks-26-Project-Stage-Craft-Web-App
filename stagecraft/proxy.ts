@@ -5,7 +5,7 @@ import {
   isDemoFixturesEnabled,
 } from '@/lib/demo/config';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });

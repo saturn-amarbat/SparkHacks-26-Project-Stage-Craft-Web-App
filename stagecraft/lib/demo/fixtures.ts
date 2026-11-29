@@ -540,7 +540,7 @@ export function fixtureCreateGig(input: {
   role_name?: string;
   audition_date?: string | null;
   performance_dates?: string | null;
-}) {
+}): { success: boolean; error?: string } {
   const gig: FixtureGigRow = {
     id: globalThis.crypto.randomUUID(),
     title: input.title,
