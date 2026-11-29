@@ -1,146 +1,156 @@
-# 🎭 StageCraft — AI-Powered Theatrical Marketplace
+# StageCraft
 
-> **⚡ Built in 24 hours at SparkHacks 2026 Hackathon** — University of Illinois Chicago
+> AI-assisted theatrical equipment, prop, and costume rental marketplace with hybrid semantic/full-text search, atomic PostgreSQL anti-double-booking reservations, and deterministic CI verification.
 
-[![SparkHacks 2026](https://img.shields.io/badge/SparkHacks-2026-blueviolet?style=flat-square)](https://sparkhacks.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)](https://typescriptlang.org)
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=nextdotjs)](https://nextjs.org)
-[![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-green?style=flat-square&logo=supabase)](https://supabase.com)
-[![OpenAI](https://img.shields.io/badge/OpenAI-GPT%20%2B%20Embeddings-orange?style=flat-square&logo=openai)](https://openai.com)
-
-StageCraft is a full-stack AI-powered marketplace for theatrical costumes, props, and equipment. The AI assistant lets you describe what you need in plain language — it uses semantic vector search to surface the best matches instantly, and can add items to your cart directly from the chat. Built from zero to deployed in a single 24-hour hackathon sprint.
+StageCraft focuses on the theatrical and creative production vertical while isolating core commerce, scheduling, retrieval, and AI orchestration logic into domain-decoupled TypeScript services and PostgreSQL RPCs.
 
 ---
 
-## 🧠 Technical Highlights (For Recruiters)
+## Architecture
 
-| Skill Demonstrated | Implementation |
-|---|---|
-| **AI Integration** | OpenAI chat completions + embeddings for semantic product search |
-| **Vector Search** | Supabase pgvector for embedding-based similarity queries |
-| **Full-Stack Architecture** | Next.js API routes, Supabase Postgres + Auth, Zustand state management |
-| **Real-time Auth** | Supabase Auth with protected routes, session persistence |
-| **Rapid Prototyping** | Entire app designed, built, and deployed in 24 hours |
-| **Type Safety** | End-to-end TypeScript across frontend, API, and DB types |
+```mermaid
+flowchart TB
+  Browser["Browser / saturnmade.tech iframe"] -->|"CSP frame-ancestors"| Proxy["stagecraft/proxy.ts (Next.js 16 Auth Guard)"]
+  Proxy -->|"Protected & public App Router pages"| AppRouter["Next.js 16 App Router UI & Server Actions"]
 
----
+  AppRouter -->|"POST /api/chat"| ChatHandler["lib/ai/chat-handler.ts (Zod + Rate Limiter + Telemetry)"]
+  ChatHandler -->|"Max 3 tool iterations, gpt-4o"| Tools["lib/ai/tools.ts (Auth SSR Supabase Client)"]
+  ChatHandler -->|"Re-hydrate prior turn IDs"| DB[(Supabase PostgreSQL)]
 
-## ✨ Features
+  Tools -->|"1. OpenAI text-embedding-3-small"| Hybrid["lib/search/hybrid.ts"]
+  Hybrid -->|"HNSW Cosine + FTS GIN RRF (k=60)"| SearchRPC["search_products_hybrid RPC"]
+  Hybrid -->|"Timeout / API error fallback"| Lexical["Lexical Fallback Query"]
+  SearchRPC --> DB
+  Lexical --> DB
 
-| Feature | Description |
-|---|---|
-| 🔍 **AI-Powered Search** | Describe a role, era, or production concept and get relevant items instantly via semantic search. |
-| 🛒 **Rent or Buy** | Browse the marketplace, add items to your cart, and check out — rental and purchase flows included. |
-| 🤖 **AI Chat Assistant** | Chat with an AI that understands theatrical context and can search products or add items to your cart for you. |
-| 👤 **User Profiles** | Sign up, manage your profile, and track your rental history. |
-| 🎬 **Gigs & Casting** | Discover roles and crew opportunities *(coming soon — currently stubbed for future expansion)*. |
+  Tools -->|"2. PII-free date conflict check"| AvailRPC["check_product_availability RPC (SECURITY DEFINER)"]
+  AvailRPC --> DB
 
----
+  AppRouter -->|"Marketplace ?q=&category="| ProductsSvc["lib/products-service.ts (websearch FTS + ilike fallback)"]
+  ProductsSvc --> DB
 
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 16 (React 19) |
-| Language | TypeScript |
-| Styling | Tailwind CSS 4, shadcn/ui (Radix UI) |
-| Backend & Auth | Supabase (Postgres, Auth, Storage) |
-| AI | OpenAI (chat completions + embeddings) |
-| Vector Search | Supabase pgvector |
-| Animations | Framer Motion, Lenis (smooth scroll) |
-| State Management | Zustand |
+  AppRouter -->|"Submit Reservation Request"| ReserveSvc["lib/reservation-service.ts"]
+  ReserveSvc -->|"Atomic checkout + cart clear"| ReserveRPC["submit_reservation_request RPC (SECURITY INVOKER)"]
+  ReserveRPC -->|"btree_gist exclusion constraint (23P01)"| DB
+```
 
 ---
 
-## 🚀 Getting Started
+## Retrieval & Quality Verification
 
-Follow these steps to run StageCraft locally on your machine.
+Search quality is gated offline in CI (`npm run eval:search`) against 18 labeled theatrical queries (14 positive, 4 negative out-of-domain rejection cases) with zero external API calls:
 
-### Prerequisites
+| Mode | Recall@5 | MRR@5 | Category Precision | Negative Rejection | Offline Duration |
+|---|---:|---:|---:|---:|---:|
+| **Hybrid RRF (`k=60`)** *(CI Gate)* | **100.0%** | **0.964** | **100.0%** | **100.0%** | `3.49ms` |
+| Semantic-only | 100.0% | 0.929 | 100.0% | 100.0% | `0.33ms` |
+| Lexical-only | 89.3% | 0.964 | 100.0% | 100.0% | `1.96ms` |
 
-- **Node.js** v18 or later — [download here](https://nodejs.org/)
-- **npm** (included with Node.js)
-- A **Supabase** project — [create one free](https://supabase.com/)
-- An **OpenAI** API key — [get one here](https://platform.openai.com/api-keys)
+> **Live Environment Note:** Live Supabase + OpenAI `--live` retrieval metrics (`npx tsx --env-file=.env.local scripts/eval-search.ts --live`) and the public Vercel deployment URL will be recorded here once the live cloud deployment is restored.
 
-### 1. Clone the repository
+### Verified Checks (`stagecraft/`)
+
+- `npm run typecheck`: `tsc --noEmit` (0 errors)
+- `npm run lint`: `eslint` (0 errors)
+- `npm test`: `32/32` unit & service tests passing via `tsx --test tests/*.test.ts`
+- `npm run eval:search`: offline retrieval quality gate passing
+- `npm run build`: `next build` (`Next.js 16.4.6` Turbopack, 13 routes + `Proxy`)
+- `npm run test:e2e`: Playwright Desktop (`1280x800`) and Mobile (`390x844`) end-to-end smoke flow passing under `STAGECRAFT_DEMO_FIXTURES=true`
+
+---
+
+## Engineering Tradeoffs & Hardening
+
+1. **Zero `service_role` in Request Paths + PII-Safe Availability Check:**
+   - Removed `SUPABASE_SERVICE_ROLE_KEY` from `/api/chat`, AI tools, and server actions; all user mutations run under the caller's authenticated SSR Supabase client with Row Level Security (`orders`, `order_items`, `cart_items`, `rentals`, `gig_listings`, `profiles`).
+   - Anonymous/authenticated catalog shoppers still need to know whether dates conflict without reading other renters' rows. Solved via a narrow `SECURITY DEFINER` RPC (`check_product_availability`, `set search_path = public, pg_temp`) that returns only `{ available, conflict_count, next_available_after }`.
+2. **Database-Enforced Anti-Double-Booking (`btree_gist`):**
+   - `submit_reservation_request` runs atomically as `SECURITY INVOKER` under `auth.uid()`: locks `cart_items`, recalculates prices and inclusive UTC rental days strictly server-side, creates `orders` / `order_items` / `pending` `rentals`, and clears the cart.
+   - Concurrent date overlaps are rejected at the PostgreSQL layer by `rentals_no_overlapping_active_dates` (`exclude using gist (product_id with =, daterange(start_date, end_date, '[]') with &&) where (status in ('pending', 'confirmed', 'active'))`), mapped cleanly from `SQLSTATE 23P01` to structured conflict errors in `stagecraft/lib/reservation-service.ts`.
+3. **Immutable Weighted FTS + Graceful Hybrid Search Degradation:**
+   - Because `array_to_string(text[], text)` is `STABLE` in PostgreSQL, indexing `tags` in a generated `tsvector` column requires an `IMMUTABLE` SQL wrapper (`public.products_search_tsvector`) combining weighted `name` (`A`), `category` + `tags` (`B`), and `description` (`C`) with a GIN index alongside the `pgvector` HNSW cosine index (`vector_cosine_ops`).
+   - Default semantic threshold is calibrated at `0.38`. If OpenAI embedding generation times out or fails, `executeHybridProductSearch` automatically degrades to `lexical_fallback` without exposing raw upstream errors.
+4. **Bounded AI Tool Loop & Prompt Integrity:**
+   - `stagecraft/lib/ai/chat-handler.ts` enforces `Zod` schema validation on payloads and tool arguments inside `try/catch`, rejects client-injected `system` messages, re-hydrates `recentProductIds` directly from Postgres (never emitting `{ id }` stubs or trusting client prices), and caps tool chaining at `MAX_TOOL_ITERATIONS = 3` and `MAX_TOOL_CALLS_PER_ITERATION = 6`.
+5. **Single-Instance Rate Limiting Behind a Swappable Interface:**
+   - `SlidingWindowRateLimiter` (`15 req/min` per `user:id:ip`, `64 KiB` max body) returns HTTP `429` with `Retry-After` and emits structured JSON logs (`requestId`, `searchMode`, `toolIterations`, `latencyMs`, `promptTokens`, `completionTokens`, `estimatedCostUsd`, `rateLimitRemaining`). It lives behind a minimal `RateLimiter` interface so multi-instance deployments can swap in Redis/Upstash without changing the handler.
+
+---
+
+## Local Setup & Database Migrations
+
+All commands run from `stagecraft/`.
+
+### Option A — Zero-Credential Demo & E2E Mode (Recommended for Local Evaluation)
+
+Run the full Next.js production or dev server backed by the opt-in in-memory fixture store (used by Playwright and CI; disabled by default):
 
 ```bash
-git clone https://github.com/saturn-amarbat/SparkHacks-26-Project-Stage-Craft-Web-App.git
-cd SparkHacks-26-Project-Stage-Craft-Web-App/stagecraft
+cd stagecraft
+npm ci
+STAGECRAFT_DEMO_FIXTURES=true npm run dev
 ```
 
-### 2. Install dependencies
+Use **Try Demo Account** on `/login` or `/chat` to walk through marketplace filtering, AI search-to-cart, reservation submission, rental history in `/profile`, and casting inquiries in `/gigs`.
 
-```bash
-npm install
-```
+### Option B — Live Supabase + OpenAI Setup
 
-### 3. Set up environment variables
+1. Copy environment template and populate credentials:
 
-Create a `.env.local` file inside the `stagecraft/` directory:
+   ```bash
+   cd stagecraft
+   cp .env.example .env.local
+   ```
 
-```bash
-cp /dev/null .env.local
-```
+   Configure `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `OPENAI_API_KEY`, and optionally `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` for 1-click live demo login. Keep `STAGECRAFT_DEMO_FIXTURES=false`. Keep `SUPABASE_SERVICE_ROLE_KEY` exclusively for offline seed scripts.
 
-Then add the following variables (replace the placeholder values with your own keys):
+2. Apply database schema in Supabase SQL Editor:
+   - **Fresh Supabase project:** run `stagecraft/supabase-schema.sql`.
+   - **Existing instance upgrade:** run migrations in exact order:
+     1. `stagecraft/supabase/migrations/202611290001_db_integrity_and_indexes.sql`
+     2. `stagecraft/supabase/migrations/202611290002_hybrid_search_rpc.sql`
+     3. `stagecraft/supabase/migrations/202611290003_reservation_request_rpc.sql`
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
-OPENAI_API_KEY=your-openai-api-key
-```
+3. Optionally seed a disposable development database:
 
-> **Where to find these values:**
-> - Supabase keys → your Supabase dashboard → *Project Settings → API*
-> - OpenAI key → [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
+   ```bash
+   ALLOW_DEMO_SEED=true npm run seed
+   ALLOW_DEMO_SEED=true npm run seed:gigs
+   ```
 
-### 4. Set up the database
+4. Start the development server:
 
-Run the SQL in `supabase-schema.sql` against your Supabase project using the **SQL Editor** in your Supabase dashboard. This creates all the necessary tables, indexes, and security policies.
-
-### 5. Seed the database (optional)
-
-Populate the database with sample products so you can explore right away:
-
-```bash
-npm run seed
-```
-
-### 6. Start the development server
-
-```bash
-npm run dev
-```
-
-The app will be available at **[http://localhost:3000](http://localhost:3000)**.
+   ```bash
+   npm run dev
+   ```
 
 ---
 
-## 🗺️ Using the App
+## Verification & CI Commands
 
-1. **Home page** — Get an overview of StageCraft and jump into the marketplace or AI chat.
-2. **Marketplace** (`/marketplace`) — Browse all available costumes, props, and equipment. Click any item for details.
-3. **AI Chat** (`/chat`) — Describe what you're looking for in natural language (e.g., *"I need a Victorian-era gentleman's costume"*) and the AI will find matching items and can add them to your cart.
-4. **Cart** (`/cart`) — Review items and proceed to checkout.
-5. **Gigs** (`/gigs`) — Browse casting and crew listings *(feature in progress)*.
-6. **Profile** (`/profile`) — View and manage your account.
+GitHub Actions (`.github/workflows/ci.yml`) runs the full verification pipeline on pushes and pull requests to `main`:
 
-> **Note:** The `/cart`, `/chat`, `/profile`, and `/checkout` pages require you to be signed in. You can create an account from the **Sign Up** page.
+```bash
+cd stagecraft
+npm run typecheck      # tsc --noEmit
+npm run lint           # eslint
+npm test               # 32 deterministic unit/service tests
+npm run eval:search    # Offline 18-query RRF retrieval quality gate
+npm run build          # Next.js 16 production build
+npx playwright install --with-deps chromium
+npm run test:e2e       # Desktop + mobile E2E suite (STAGECRAFT_DEMO_FIXTURES=true)
+```
+
+Optional live retrieval evaluation (requires `.env.local` Supabase + OpenAI keys):
+
+```bash
+npx tsx --env-file=.env.local scripts/eval-search.ts --live
+```
 
 ---
 
-## 🔮 Next Steps
+## Acknowledgments & License
 
-- **💳 Payment System** — Integrate Stripe to enable real transactions for rentals and purchases.
-- **🌐 Domain & Hosting** — Deploy to Vercel and connect a custom domain.
-- **🎬 Gigs & Casting** — Fully build out the gigs and casting board.
-- **📦 Order Tracking** — Add order status tracking and notifications.
+StageCraft began as a 24-hour prototype at **SparkHacks 2026** (University of Illinois Chicago) created by Saturn Amarbat alongside hackathon teammates **[@BilguuteiTr](https://github.com/BilguuteiTr)** and **[@jjaison26](https://github.com/jjaison26)**. All post-hackathon architectural hardening, RLS/SQL integrity engineering, hybrid RRF search, reservation RPCs, observability, Playwright E2E coverage, and CI automation were independently engineered by Saturn Amarbat.
 
----
-
-## 📜 License
-
-This project was built during **SparkHacks 2026** — a 24-hour hackathon at University of Illinois Chicago.
+Released under the [MIT License](LICENSE).
