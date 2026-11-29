@@ -623,3 +623,94 @@ test('chat handler passes reasoning_effort=low and preserves assistant provider 
   assert.equal(capturedReasoningEffort, 'low');
   assert.equal(secondCallHasThoughtSignature, true);
 });
+
+test('chat handler returns searchMode and availabilityChecked metadata in JSON payload', async () => {
+  let step = 0;
+
+  const res = await handleChatRequest(
+    makeChatReq({
+      messages: [
+        {
+          role: 'user',
+          content: 'Check if a 1920s tuxedo is free next weekend',
+        },
+      ],
+    }),
+    {
+      hasGeminiKey: () => true,
+      createSupabaseClient: async () => makeFakeSupabase(true),
+      searchInventory: async () => ({
+        success: true,
+        products: [TUXEDO],
+        count: 1,
+        searchMode: 'lexical_fallback',
+      }),
+      checkAvailability: async () => ({
+        success: true,
+        available: true,
+        conflictCount: 0,
+        message: 'Item is available for requested dates!',
+      }),
+      createChatCompletion: async () => {
+        step += 1;
+        if (step === 1) {
+          return {
+            choices: [
+              {
+                message: {
+                  role: 'assistant',
+                  content: null,
+                  refusal: null,
+                  tool_calls: [
+                    {
+                      id: 'tc_search_mode',
+                      type: 'function',
+                      function: {
+                        name: 'inventory_semantic_search',
+                        arguments: JSON.stringify({ query: '1920s tuxedo' }),
+                      },
+                    },
+                    {
+                      id: 'tc_avail_mode',
+                      type: 'function',
+                      function: {
+                        name: 'check_availability',
+                        arguments: JSON.stringify({
+                          product_id: TUXEDO_ID,
+                          start_date: '2027-04-02',
+                          end_date: '2027-04-04',
+                        }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          };
+        }
+
+        return {
+          choices: [
+            {
+              message: {
+                role: 'assistant',
+                content: 'The 1920s Black Tuxedo is available for those dates.',
+                refusal: null,
+              },
+            },
+          ],
+        };
+      },
+    },
+  );
+
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as {
+    searchMode?: string;
+    availabilityChecked?: boolean;
+    products?: CatalogProduct[];
+  };
+  assert.equal(body.searchMode, 'lexical_fallback');
+  assert.equal(body.availabilityChecked, true);
+  assert.equal(body.products?.length, 1);
+});
