@@ -29,6 +29,9 @@ import { resolveCartProductIds } from "@/lib/validation";
 
 export const MAX_TOOL_ITERATIONS = 3;
 export const MAX_TOOL_CALLS_PER_ITERATION = 6;
+export const GEMINI_OPENAI_BASE_URL =
+  "https://generativelanguage.googleapis.com/v1beta/openai/";
+export const GEMINI_CHAT_MODEL = "gemini-2.5-flash";
 
 const ChatMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -204,6 +207,7 @@ export interface ChatCompletionParams {
   messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[];
   tools?: OpenAI.Chat.Completions.ChatCompletionTool[];
   tool_choice?: "auto";
+  reasoning_effort?: "low" | "medium" | "high" | "minimal" | "none";
 }
 
 export interface ChatCompletionResult {
@@ -217,7 +221,7 @@ export interface ChatCompletionResult {
 }
 
 export interface ChatHandlerDeps {
-  hasOpenAiKey?: () => boolean;
+  hasGeminiKey?: () => boolean;
   createSupabaseClient?: () => Promise<AppSupabaseClient>;
   createChatCompletion?: (
     params: ChatCompletionParams,
@@ -231,10 +235,14 @@ export interface ChatHandlerDeps {
 }
 
 function defaultChatCompletion(params: ChatCompletionParams) {
-  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const openai = new OpenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    baseURL: GEMINI_OPENAI_BASE_URL,
+  });
   return openai.chat.completions.create({
     model: params.model,
     messages: params.messages,
+    ...(params.reasoning_effort ? { reasoning_effort: params.reasoning_effort } : {}),
     ...(params.tools ? { tools: params.tools } : {}),
     ...(params.tool_choice ? { tool_choice: params.tool_choice } : {}),
   });
@@ -307,10 +315,10 @@ export async function handleChatRequest(
       });
     }
 
-    const hasOpenAiKey =
-      deps.hasOpenAiKey ?? (() => Boolean(process.env.OPENAI_API_KEY));
-    if (!hasOpenAiKey()) {
-      return finalize(500, { error: "Missing OPENAI_API_KEY in environment." });
+    const hasGeminiKey =
+      deps.hasGeminiKey ?? (() => Boolean(process.env.GEMINI_API_KEY?.trim()));
+    if (!hasGeminiKey()) {
+      return finalize(500, { error: "Missing GEMINI_API_KEY in environment." });
     }
 
     const supabase = await (deps.createSupabaseClient ?? createClient)();
@@ -387,10 +395,11 @@ export async function handleChatRequest(
 
     for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
       const completion = await completeChat({
-        model: "gpt-4o",
+        model: GEMINI_CHAT_MODEL,
         messages: conversation,
         tools: chatTools,
         tool_choice: "auto",
+        reasoning_effort: "low",
       });
 
       promptTokens += completion.usage?.prompt_tokens ?? 0;
@@ -411,6 +420,7 @@ export async function handleChatRequest(
       }
 
       toolIterations += 1;
+      // Preserve full API assistant message object (including Gemini thought_signature metadata)
       conversation.push(responseMessage);
 
       const toolCalls = responseMessage.tool_calls;
@@ -551,8 +561,9 @@ export async function handleChatRequest(
 
     if (finalMessageContent === null) {
       const finalResponse = await completeChat({
-        model: "gpt-4o",
+        model: GEMINI_CHAT_MODEL,
         messages: conversation,
+        reasoning_effort: "low",
       });
       promptTokens += finalResponse.usage?.prompt_tokens ?? 0;
       completionTokens += finalResponse.usage?.completion_tokens ?? 0;

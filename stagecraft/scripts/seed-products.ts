@@ -480,8 +480,101 @@ async function getOrCreateDemoUser(): Promise<string> {
 }
 
 
+async function generateDocumentEmbeddingWithRetry(
+  text: string,
+  maxRetries: number = 3,
+): Promise<number[]> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await generateEmbedding(text, { taskType: 'RETRIEVAL_DOCUMENT' });
+    } catch (error) {
+      const isRateLimit =
+        error instanceof Error && error.message.includes('HTTP 429');
+      if (!isRateLimit || attempt === maxRetries) {
+        throw error;
+      }
+      const delayMs = 1500 * Math.pow(2, attempt);
+      console.warn(`Rate-limited (429), retrying in ${delayMs}ms...`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw new Error('Exhausted embedding retries');
+}
+
+async function reembedAllProducts() {
+  if (!process.env.GEMINI_API_KEY?.trim()) {
+    throw new Error('Missing GEMINI_API_KEY in environment');
+  }
+  console.log(
+    'Re-embedding all existing products with gemini-embedding-001 (1536-dim, L2-normalized)...',
+  );
+
+  const { data: rows, error: fetchError } = await supabase
+    .from('products')
+    .select('id, name, description, category, tags')
+    .order('created_at', { ascending: true });
+
+  if (fetchError) {
+    throw fetchError;
+  }
+  if (!rows || rows.length === 0) {
+    console.log('No products found in database.');
+    return;
+  }
+
+  let updated = 0;
+  let failed = 0;
+
+  for (const row of rows) {
+    try {
+      const text = createProductEmbeddingText({
+        name: row.name,
+        description: row.description,
+        category: row.category,
+        tags: Array.isArray(row.tags) ? row.tags : [],
+      });
+      const embedding = await generateDocumentEmbeddingWithRetry(text);
+      const { error: updateError } = await supabase
+        .from('products')
+        .update({ embedding })
+        .eq('id', row.id);
+
+      if (updateError) {
+        console.error(
+          `Failed updating embedding for ${row.name}:`,
+          updateError.message,
+        );
+        failed++;
+      } else {
+        console.log(`✓ Re-embedded: ${row.name}`);
+        updated++;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    } catch (error) {
+      console.error(`Error re-embedding ${row.name}:`, error);
+      failed++;
+    }
+  }
+
+  console.log(
+    `\nRe-embed complete: ${updated} updated, ${failed} failed (total ${rows.length}).`,
+  );
+  if (failed > 0) process.exitCode = 1;
+}
+
 async function seedProducts() {
+  if (process.argv.includes('--reembed')) {
+    try {
+      await reembedAllProducts();
+    } catch (error) {
+      console.error('Fatal error during re-embedding:', error);
+      process.exit(1);
+    }
+    return;
+  }
   if (process.env.ALLOW_DEMO_SEED !== 'true') throw new Error('Set ALLOW_DEMO_SEED=true only for a disposable development project');
+  if (!process.env.GEMINI_API_KEY?.trim()) throw new Error('Missing GEMINI_API_KEY in environment');
   console.log('Starting product seeding...');
 
   try {
@@ -500,7 +593,7 @@ async function seedProducts() {
         if (existing?.length) continue;
         // Generate embedding for the product
         const embeddingText = createProductEmbeddingText(product);
-        const embedding = await generateEmbedding(embeddingText);
+        const embedding = await generateDocumentEmbeddingWithRetry(embeddingText);
 
         // Insert product into database
         const { error } = await supabase

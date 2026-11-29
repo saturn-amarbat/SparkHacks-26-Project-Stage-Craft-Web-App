@@ -64,7 +64,7 @@ function makeChatReq(body: unknown): Request {
 
 test('chat handler rejects malformed JSON, system-role injection, missing API key, and unauthenticated requests', async () => {
   const baseDeps: ChatHandlerDeps = {
-    hasOpenAiKey: () => true,
+    hasGeminiKey: () => true,
     createSupabaseClient: async () => makeFakeSupabase(true),
   };
 
@@ -81,7 +81,7 @@ test('chat handler rejects malformed JSON, system-role injection, missing API ke
 
   const missingKeyRes = await handleChatRequest(
     makeChatReq({ messages: [{ role: 'user', content: 'Find Hamlet props' }] }),
-    { ...baseDeps, hasOpenAiKey: () => false },
+    { ...baseDeps, hasGeminiKey: () => false },
   );
   assert.equal(missingKeyRes.status, 500);
 
@@ -98,7 +98,7 @@ test('chat handler rejects malformed JSON, system-role injection, missing API ke
 test('Turn 1 search returns full product cards and structured cartUpdated=false', async () => {
   let callIndex = 0;
   const deps: ChatHandlerDeps = {
-    hasOpenAiKey: () => true,
+    hasGeminiKey: () => true,
     createSupabaseClient: async () => makeFakeSupabase(true),
     searchInventory: async (_supabase, query) => ({
       success: true,
@@ -170,7 +170,7 @@ test('Turn 2 hydrates prior catalog items, adds only requested tuxedo, and emits
   let callIndex = 0;
 
   const deps: ChatHandlerDeps = {
-    hasOpenAiKey: () => true,
+    hasGeminiKey: () => true,
     createSupabaseClient: async () => makeFakeSupabase(true),
     hydrateProducts: async () => [TUXEDO, SKULL],
     addCartBundle: async (_supabase, _user, productIds, rentalDates) => {
@@ -265,7 +265,7 @@ test('unknown product ID never falls back to adding all shown products', async (
   let callIndex = 0;
 
   const deps: ChatHandlerDeps = {
-    hasOpenAiKey: () => true,
+    hasGeminiKey: () => true,
     createSupabaseClient: async () => makeFakeSupabase(true),
     hydrateProducts: async () => [TUXEDO, SKULL],
     addCartBundle: async () => {
@@ -335,7 +335,7 @@ test('malformed tool JSON is caught inside loop without crashing the request', a
   let capturedToolOutput = '';
 
   const deps: ChatHandlerDeps = {
-    hasOpenAiKey: () => true,
+    hasGeminiKey: () => true,
     createSupabaseClient: async () => makeFakeSupabase(true),
     createChatCompletion: async (params) => {
       callIndex += 1;
@@ -404,7 +404,7 @@ test('multi-step tool loop chains search -> availability and caps iterations at 
       ],
     }),
     {
-      hasOpenAiKey: () => true,
+      hasGeminiKey: () => true,
       createSupabaseClient: async () => makeFakeSupabase(true),
       searchInventory: async () => ({
         success: true,
@@ -496,7 +496,7 @@ test('multi-step tool loop chains search -> availability and caps iterations at 
   const boundedRes = await handleChatRequest(
     makeChatReq({ messages: [{ role: 'user', content: 'Loop forever' }] }),
     {
-      hasOpenAiKey: () => true,
+      hasGeminiKey: () => true,
       createSupabaseClient: async () => makeFakeSupabase(true),
       searchInventory: async () => ({
         success: true,
@@ -550,4 +550,76 @@ test('multi-step tool loop chains search -> availability and caps iterations at 
     loopCalls.map((c) => c.hasTools),
     [true, true, true, false],
   );
+});
+
+test('chat handler passes reasoning_effort=low and preserves assistant provider metadata across tool turns', async () => {
+  let step = 0;
+  let secondCallHasThoughtSignature = false;
+  let capturedReasoningEffort: string | undefined;
+
+  const res = await handleChatRequest(
+    makeChatReq({
+      messages: [{ role: 'user', content: 'Find a 1920s tuxedo' }],
+    }),
+    {
+      hasGeminiKey: () => true,
+      createSupabaseClient: async () => makeFakeSupabase(true),
+      searchInventory: async () => ({
+        success: true,
+        products: [TUXEDO],
+        count: 1,
+        searchMode: 'hybrid',
+      }),
+      createChatCompletion: async (params) => {
+        step += 1;
+        capturedReasoningEffort = params.reasoning_effort;
+        if (step === 1) {
+          return {
+            choices: [
+              {
+                message: {
+                  role: 'assistant',
+                  content: null,
+                  refusal: null,
+                  extra_content: { google: { thought_signature: 'sig-abc-123' } },
+                  tool_calls: [
+                    {
+                      id: 'tc_meta_1',
+                      type: 'function',
+                      function: {
+                        name: 'inventory_semantic_search',
+                        arguments: JSON.stringify({ query: '1920s tuxedo' }),
+                      },
+                    },
+                  ],
+                } as unknown as import('openai').default.Chat.Completions.ChatCompletionMessage,
+              },
+            ],
+          };
+        }
+        const assistantMsg = params.messages.find(
+          (m) => m.role === 'assistant',
+        ) as unknown as {
+          extra_content?: { google?: { thought_signature?: string } };
+        };
+        secondCallHasThoughtSignature =
+          assistantMsg?.extra_content?.google?.thought_signature === 'sig-abc-123';
+        return {
+          choices: [
+            {
+              message: {
+                role: 'assistant',
+                content: 'Here is the 1920s Black Tuxedo.',
+                refusal: null,
+              },
+            },
+          ],
+        };
+      },
+    },
+  );
+
+  assert.equal(res.status, 200);
+  assert.equal(capturedReasoningEffort, 'low');
+  assert.equal(secondCallHasThoughtSignature, true);
 });

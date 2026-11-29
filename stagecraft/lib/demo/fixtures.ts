@@ -575,7 +575,7 @@ function extractShownItemsFromSystemPrompt(
 
 export function createFixtureChatDeps(isAuthenticated: boolean): ChatHandlerDeps {
   return {
-    hasOpenAiKey: () => true,
+    hasGeminiKey: () => true,
     createSupabaseClient: async () =>
       ({
         auth: {

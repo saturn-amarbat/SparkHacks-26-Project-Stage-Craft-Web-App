@@ -8,8 +8,11 @@ import {
   safeRedirect,
 } from '../lib/validation';
 import {
+  GEMINI_EMBEDDING_DIMENSIONS,
   createProductEmbeddingText,
+  generateEmbedding,
   generateEmbeddingsBatch,
+  normalizeL2Vector,
 } from '../lib/ai/embeddings';
 import {
   calculateCartTotals,
@@ -94,6 +97,44 @@ test('embedding batch handles empty input and rejects oversized requests without
     generateEmbeddingsBatch(Array(101).fill('x')),
     /100/,
   );
+});
+
+test('normalizeL2Vector enforces 1536 dimensions and produces unit-norm vectors', async () => {
+  assert.throws(() => normalizeL2Vector([1, 2, 3]), /1536/);
+  assert.throws(
+    () => normalizeL2Vector(new Array(GEMINI_EMBEDDING_DIMENSIONS).fill(0)),
+    /zero-magnitude/,
+  );
+
+  const raw = Array.from({ length: GEMINI_EMBEDDING_DIMENSIONS }, (_, i) =>
+    i === 0 ? 3 : i === 1 ? 4 : 0,
+  );
+  const normalized = normalizeL2Vector(raw);
+  assert.equal(normalized.length, GEMINI_EMBEDDING_DIMENSIONS);
+  const norm = Math.sqrt(normalized.reduce((acc, v) => acc + v * v, 0));
+  assert.ok(Math.abs(norm - 1) < 1e-9);
+  assert.ok(Math.abs(normalized[0] - 0.6) < 1e-9);
+  assert.ok(Math.abs(normalized[1] - 0.8) < 1e-9);
+
+  let capturedUrl = '';
+  let capturedBody: Record<string, unknown> = {};
+  const mockFetch: typeof fetch = async (input, init) => {
+    capturedUrl = String(input);
+    capturedBody = JSON.parse(String(init?.body ?? '{}'));
+    return Response.json({ embedding: { values: raw } });
+  };
+
+  const vec = await generateEmbedding('1920s Black Tuxedo', {
+    apiKey: 'test-gemini-key',
+    taskType: 'RETRIEVAL_QUERY',
+    fetchFn: mockFetch,
+  });
+  assert.ok(capturedUrl.includes('gemini-embedding-001:embedContent'));
+  assert.equal(capturedBody.taskType, 'RETRIEVAL_QUERY');
+  assert.equal(capturedBody.outputDimensionality, 1536);
+  assert.equal(vec.length, 1536);
+  const vecNorm = Math.sqrt(vec.reduce((acc, v) => acc + v * v, 0));
+  assert.ok(Math.abs(vecNorm - 1) < 1e-9);
 });
 
 test('isSafeImageSrc and ProductSchema accept local placeholder paths and http(s) URLs only', () => {

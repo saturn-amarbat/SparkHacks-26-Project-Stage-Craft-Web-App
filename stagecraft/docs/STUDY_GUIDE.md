@@ -13,7 +13,8 @@ Reference guide covering *why* StageCraft is designed the way it is, rejected al
   - Added a `pgvector` HNSW index (`vector_cosine_ops`) on `products.embedding`.
   - Added a stored `search_tsv` column weighted `A` (name), `B` (category + tags), `C` (description) with a GIN index. Because `array_to_string(text[], text)` is `STABLE` (not `IMMUTABLE`) in PostgreSQL, direct use inside a generated column fails DDL validation — wrapped it in an `IMMUTABLE` SQL function `public.products_search_tsvector(...)`.
   - Pushed `filter_category` directly into SQL inside both `match_products` and `search_products_hybrid`, calibrated `DEFAULT_SEMANTIC_THRESHOLD` to `0.38`, and fused vector similarity ranks + `ts_rank_cd` lexical ranks via **Reciprocal Rank Fusion** ($\text{score} = \frac{1}{k + r_{\text{sem}}} + \frac{1}{k + r_{\text{lex}}}$, $k=60$).
-  - Added `lexical_fallback` in `executeHybridProductSearch`: if OpenAI embeddings fail or time out (`DEFAULT_EMBEDDING_TIMEOUT_MS = 5000`), search still runs via Postgres FTS (or `match_products` / escaped `ilike` on un-migrated DBs) without crashing chat.
+  - Added `lexical_fallback` in `executeHybridProductSearch`: if Gemini embedding generation fails or time out (`DEFAULT_EMBEDDING_TIMEOUT_MS = 5000`), search still runs via Postgres FTS (or `match_products` / escaped `ilike` on un-migrated DBs) without crashing chat.
+  - Embeddings use Gemini's native `:embedContent` REST endpoint (`gemini-embedding-001`, `outputDimensionality: 1536`) with asymmetric `taskType` (`RETRIEVAL_DOCUMENT` for indexing, `RETRIEVAL_QUERY` for search) and explicit **L2 normalization** (`normalizeL2Vector` in `stagecraft/lib/ai/embeddings.ts`), because truncated 1536-dim vectors from `gemini-embedding-001` are not unit-normalized by default.
 - **Rejected alternative:** Weighted linear combination (`alpha * cosine + (1 - alpha) * ts_rank_cd`). Raw cosine similarity and `ts_rank_cd` have incompatible, non-stationary distributions across queries, making fixed linear weights brittle. RRF is scale-invariant and needs no cross-signal score calibration.
 
 ### 1.2 Least-Privilege Database Access (`SECURITY INVOKER` + Narrow `SECURITY DEFINER`)
@@ -35,13 +36,14 @@ Reference guide covering *why* StageCraft is designed the way it is, rejected al
 
 ### 1.4 Bounded AI Tool Loop & DB-Hydrated Turn Context
 - **Where:** `stagecraft/lib/ai/chat-handler.ts`, `stagecraft/lib/validation.ts`
-- **Problem:** Unbounded tool-calling loops risk runaway OpenAI spend; sending client-mutated product objects or `{ id }` stubs risks hallucinated prices or cross-turn reference failures ("add the second one to my cart").
+- **Problem:** Unbounded tool-calling loops risk runaway LLM spend; sending client-mutated product objects or `{ id }` stubs risks hallucinated prices or cross-turn reference failures ("add the second one to my cart").
 - **Decision:**
+  - Switched LLM calls to Google AI Studio Free Tier (`gemini-2.5-flash` via Gemini's OpenAI-compatible endpoint `https://generativelanguage.googleapis.com/v1beta/openai/` with `reasoning_effort: "low"`), appending the unmodified assistant `responseMessage` back into conversation history so provider metadata (such as Gemini `thought_signature`) is preserved across tool turns.
   - Capped iterations (`MAX_TOOL_ITERATIONS = 3`, `MAX_TOOL_CALLS_PER_ITERATION = 6`).
   - Stripped/rejected non-`user|assistant` roles on incoming messages (`ChatMessageSchema`).
   - Validated all model-supplied tool JSON inside `try/catch` with strict `Zod` schemas (`SearchInventoryArgsSchema`, `CheckAvailabilityArgsSchema`, `CreateCartBundleArgsSchema`).
   - Passed `recentProductIds` (UUIDs only) across turns and re-hydrated authoritative product rows from Supabase (`hydrateCatalogProducts`), using `resolveCartProductIds` so `create_cart_bundle` only adds verified catalog items shown in the conversation and never falls back to adding all shown products on an invalid ID.
-- **Rejected alternative:** Accepting full product JSON objects back from the browser or trusting raw OpenAI JSON arguments without Zod validation. Both expose pricing tampering or runtime crashes on malformed LLM JSON.
+- **Rejected alternative:** Accepting full product JSON objects back from the browser or trusting raw LLM JSON arguments without Zod validation. Both expose pricing tampering or runtime crashes on malformed LLM JSON.
 
 ### 1.5 UTC Inclusive Date Math & Currency Normalization
 - **Where:** `stagecraft/lib/pricing.ts`, `stagecraft/lib/validation.ts`, `stagecraft/lib/cart-service.ts`, `stagecraft/lib/rentals-service.ts`
@@ -51,7 +53,7 @@ Reference guide covering *why* StageCraft is designed the way it is, rejected al
 ### 1.6 Rate Limiting, Telemetry, `proxy.ts`, & Opt-In Fixture Adapter
 - **Where:** `stagecraft/lib/ai/rate-limit.ts`, `stagecraft/lib/ai/telemetry.ts`, `stagecraft/proxy.ts`, `stagecraft/lib/demo/config.ts`, `stagecraft/lib/demo/fixtures.ts`, `stagecraft/next.config.ts`
 - **Decision:**
-  - `SlidingWindowRateLimiter` (`15 req/min` per `user:id:ip`, `MAX_CHAT_BODY_BYTES = 65_536`) implements `RateLimiter`, returning `429` + `Retry-After` and emitting structured single-line JSON telemetry (`stagecraft.chat.request`) with latency, token counts, and estimated `gpt-4o` cost.
+  - `SlidingWindowRateLimiter` (`15 req/min` per `user:id:ip`, `MAX_CHAT_BODY_BYTES = 65_536`) implements `RateLimiter`, returning `429` + `Retry-After` and emitting structured single-line JSON telemetry (`stagecraft.chat.request`) with latency, token counts, and approximate reference cost for `gemini-2.5-flash` (Free Tier incurs `$0` actual billing).
   - Migrated `middleware.ts` to Next.js 16 `proxy.ts` (`export async function proxy`).
   - Isolated `STAGECRAFT_DEMO_FIXTURES=true` behind explicit helpers (`lib/demo/config.ts`, `lib/demo/fixtures.ts`, using Web `crypto.randomUUID()` so Edge/Proxy bundling stays Node-free) so Playwright E2E tests and CI verify the real compiled Next.js server without live API keys or loosening production RLS.
   - Configured `Content-Security-Policy: frame-ancestors 'self' https://saturnmade.tech https://www.saturnmade.tech;` in `next.config.ts` with zero conflicting `X-Frame-Options` headers.
@@ -61,7 +63,7 @@ Reference guide covering *why* StageCraft is designed the way it is, rejected al
 ## 2. Likely Technical Interview Questions & Anchored Answers
 
 1. **Q: Why did you switch from pure `pgvector` search to Hybrid RRF, and how did you evaluate it?**
-   - **A:** Pure vector search (`match_products` with `0.7` threshold) missed exact theatrical prop/brand terms and dropped matching category rows when filtering happened post-limit in JS. I added an HNSW cosine index + immutable weighted `tsvector` GIN column (`202611290001`), pushed `category` predicates into SQL (`202611290002`), lowered the cosine threshold to `0.38`, and fused vector + `ts_rank_cd` rankings with RRF (`k=60`) in `search_products_hybrid` and `lib/search/hybrid.ts`. Using `scripts/eval-search.ts` across 18 labeled queries, Hybrid RRF raised Recall@5 from `89.3%` (lexical-only) and MRR@5 from `0.929` (semantic-only) to **100.0% Recall@5** and **0.964 MRR@5**, while `executeHybridProductSearch` falls back automatically to lexical search if OpenAI embeddings fail.
+   - **A:** Pure vector search (`match_products` with `0.7` threshold) missed exact theatrical prop/brand terms and dropped matching category rows when filtering happened post-limit in JS. I added an HNSW cosine index + immutable weighted `tsvector` GIN column (`202611290001`), pushed `category` predicates into SQL (`202611290002`), lowered the cosine threshold to `0.38`, and fused vector + `ts_rank_cd` rankings with RRF (`k=60`) in `search_products_hybrid` and `lib/search/hybrid.ts`. Using `scripts/eval-search.ts` across 18 labeled queries, Hybrid RRF raised Recall@5 from `89.3%` (lexical-only) and MRR@5 from `0.929` (semantic-only) to **100.0% Recall@5** and **0.964 MRR@5**, while `executeHybridProductSearch` falls back automatically to lexical search if Gemini embeddings fail.
 
 2. **Q: How do you prevent double-booking rentals if two users check out the same item at the same time?**
    - **A:** Application-level "check then insert" has a TOCTOU race condition. Instead, `submit_reservation_request` (`202611290003_reservation_request_rpc.sql`) runs as a single atomic Postgres transaction and inserts into `rentals`, which carries a `btree_gist` exclusion constraint (`rentals_no_overlapping_active_dates`) over `product_id` and inclusive `daterange(start_date, end_date, '[]')` filtered to `('pending', 'confirmed', 'active')`. Concurrent conflicting inserts raise PostgreSQL `SQLSTATE 23P01` (`exclusion_violation`), which `mapReservationRpcError` in `lib/reservation-service.ts` surfaces to the UI as a structured conflict without leaving orphan orders or cleared carts.
@@ -76,7 +78,7 @@ Reference guide covering *why* StageCraft is designed the way it is, rejected al
    - **A:** Parsing `YYYY-MM-DD` strings in local server/browser timezones shifts dates back a day in negative-UTC offsets (e.g., US Central) and causes boundary mismatches between exclusive vs. inclusive end dates. `lib/validation.ts` (`isValidIsoDate`) and `lib/pricing.ts` (`parseIsoDateUtc`, `calculateRentalDays`) enforce strict `YYYY-MM-DD` UTC calendar math with inclusive bounds (`(end - start) + 1`), aligning frontend totals, `lib/reservation-service.ts`, and PostgreSQL `daterange(..., '[]')`.
 
 6. **Q: How did you structure testing so CI verifies full-stack behavior without paid API keys or flaky mocks?**
-   - **A:** Domain services accept injected Supabase/OpenAI interfaces (`tests/chat-handler.test.ts`, `tests/tools-and-services.test.ts`, `tests/search-and-marketplace.test.ts`, `tests/reservations-rate-telemetry-gigs.test.ts`, `tests/validation.test.ts` — 32 unit tests) plus the deterministic retrieval harness (`npm run eval:search`). For browser coverage without bypassing `proxy.ts` or rendering fake pages, `STAGECRAFT_DEMO_FIXTURES=true` swaps the storage/AI adapter at the boundary (`lib/demo/fixtures.ts`), letting `playwright.config.ts` boot the real `next start` production server and run Desktop + Mobile E2E tests (`e2e/smoke.spec.ts`) in `.github/workflows/ci.yml`.
+   - **A:** Domain services accept injected Supabase/LLM interfaces (`tests/chat-handler.test.ts`, `tests/tools-and-services.test.ts`, `tests/search-and-marketplace.test.ts`, `tests/reservations-rate-telemetry-gigs.test.ts`, `tests/validation.test.ts` — 33 unit tests) plus the deterministic retrieval harness (`npm run eval:search`). For browser coverage without bypassing `proxy.ts` or rendering fake pages, `STAGECRAFT_DEMO_FIXTURES=true` swaps the storage/AI adapter at the boundary (`lib/demo/fixtures.ts`), letting `playwright.config.ts` boot the real `next start` production server and run Desktop + Mobile E2E tests (`e2e/smoke.spec.ts`) in `.github/workflows/ci.yml`.
 
 7. **Q: What changes if StageCraft moves from a single-instance portfolio demo to multi-region serverless traffic?**
    - **A:** The main single-instance limit is `SlidingWindowRateLimiter` storing request timestamps in an in-memory `Map` (`lib/ai/rate-limit.ts`) — across cold starts or multiple serverless workers, limits are per-isolate rather than global. Because `handleChatRequest` depends on the `RateLimiter` interface, migrating to Upstash/Redis requires only a new adapter implementing `consume(key)`. Secondarily, adding background webhook/email fulfillment or Stripe `PaymentIntent` capture would extend `orders.status` transitions with idempotency keys rather than changing the `btree_gist` reservation invariant.
@@ -94,7 +96,7 @@ Reference guide covering *why* StageCraft is designed the way it is, rejected al
 2. **Verify Production Environment Variables (Vercel Project Settings, Root Directory `stagecraft`):**
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `OPENAI_API_KEY`
+   - `GEMINI_API_KEY`
    - `DEMO_USER_EMAIL` & `DEMO_USER_PASSWORD` (dedicated non-admin demo user in Supabase Auth for the 1-click "Try Demo Account" button)
    - `STAGECRAFT_DEMO_FIXTURES=false` (ensure fixture mode stays off in production)
    - Keep `SUPABASE_SERVICE_ROLE_KEY` out of production runtime env vars (use locally only when running `ALLOW_DEMO_SEED=true npm run seed` / `npm run seed:gigs`).

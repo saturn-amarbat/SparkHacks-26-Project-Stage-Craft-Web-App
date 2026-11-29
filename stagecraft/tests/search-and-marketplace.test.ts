@@ -131,7 +131,7 @@ test('executeHybridProductSearch passes SQL category filter and degrades gracefu
     {
       supabase: mockSupabase,
       generateQueryEmbedding: async () => {
-        throw new Error('OpenAI sk-secret-internal-failure 429');
+        throw new Error('Gemini AIza-secret-internal-failure 429');
       },
     },
     { query: 'tuxedo', category: 'Costume', limit: 5 },

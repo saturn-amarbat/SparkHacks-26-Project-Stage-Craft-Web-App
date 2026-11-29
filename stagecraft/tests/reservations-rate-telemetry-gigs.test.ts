@@ -218,7 +218,7 @@ test('SlidingWindowRateLimiter enforces per-key window limits and /api/chat retu
 
 test('chat telemetry builder formats structured token/cost metrics cleanly', () => {
   const cost = estimateChatCostUsd(1000, 500);
-  assert.equal(cost, 0.0075);
+  assert.equal(cost, 0.00155);
 
   const event = buildChatTelemetryEvent({
     requestId: 'req-1',
@@ -240,7 +240,7 @@ test('chat telemetry builder formats structured token/cost metrics cleanly', () 
     latencyMs: 142,
     promptTokens: 1000,
     completionTokens: 500,
-    estimatedCostUsd: 0.0075,
+    estimatedCostUsd: 0.00155,
     rateLimitRemaining: 14,
   });
 });

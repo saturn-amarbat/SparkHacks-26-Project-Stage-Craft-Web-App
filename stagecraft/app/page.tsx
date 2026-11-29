@@ -25,7 +25,7 @@ export default function Home() {
           
           <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
             A prototype marketplace for costumes, props, and equipment. 
-            Powered by OpenAI to help you find exactly what your production needs.
+            Powered by Google Gemini to help you find exactly what your production needs.
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">

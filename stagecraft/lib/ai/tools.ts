@@ -1,5 +1,5 @@
-import OpenAI from "openai";
 import { isValidUuid, rentalOverlapFilters } from "@/lib/validation";
+import { generateEmbedding } from "@/lib/ai/embeddings";
 import {
   DEFAULT_SEMANTIC_THRESHOLD,
   executeHybridProductSearch,
@@ -59,18 +59,8 @@ export interface CreateCartBundleResult {
 }
 
 function createDefaultEmbeddingGenerator() {
-  return async (text: string): Promise<number[]> => {
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
-      throw new Error("Missing OPENAI_API_KEY in environment");
-    }
-    const openai = new OpenAI({ apiKey });
-    const response = await openai.embeddings.create({
-      model: "text-embedding-3-small",
-      input: text,
-    });
-    return response.data[0].embedding;
-  };
+  return async (text: string): Promise<number[]> =>
+    generateEmbedding(text, { taskType: "RETRIEVAL_QUERY" });
 }
 
 /**
@@ -113,7 +103,7 @@ export async function hydrateCatalogProducts(
 
 /**
  * Hybrid semantic + lexical search for products using user-scoped Supabase client.
- * Gracefully degrades to lexical search if OpenAI embedding generation fails or times out.
+ * Gracefully degrades to lexical search if Gemini embedding generation fails or times out.
  */
 export async function inventorySemanticSearch(
   supabase: Pick<AppSupabaseClient, "from" | "rpc">,

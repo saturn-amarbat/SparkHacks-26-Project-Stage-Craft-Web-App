@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { SearchMode } from "@/lib/search/hybrid";
 
-// Approximate gpt-4o pricing ($2.50 / 1M prompt tokens, $10.00 / 1M completion tokens)
-const GPT4O_PROMPT_USD_PER_TOKEN = 2.5 / 1_000_000;
-const GPT4O_COMPLETION_USD_PER_TOKEN = 10.0 / 1_000_000;
+// Reference paid pricing for gemini-2.5-flash ($0.30 / 1M input tokens, $2.50 / 1M output tokens).
+// Google AI Studio Free Tier incurs $0 actual billing while keeping reference cost metrics tracked.
+const GEMINI_25_FLASH_PROMPT_USD_PER_TOKEN = 0.3 / 1_000_000;
+const GEMINI_25_FLASH_COMPLETION_USD_PER_TOKEN = 2.5 / 1_000_000;
 
 export interface ChatTelemetryEvent {
   event: "stagecraft.chat.request";
@@ -28,8 +29,8 @@ export function estimateChatCostUsd(
     Number.isFinite(completionTokens) ? completionTokens : 0,
   );
   const cost =
-    safePrompt * GPT4O_PROMPT_USD_PER_TOKEN +
-    safeCompletion * GPT4O_COMPLETION_USD_PER_TOKEN;
+    safePrompt * GEMINI_25_FLASH_PROMPT_USD_PER_TOKEN +
+    safeCompletion * GEMINI_25_FLASH_COMPLETION_USD_PER_TOKEN;
   return Math.round(cost * 1_000_000) / 1_000_000;
 }
 
