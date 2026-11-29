@@ -25,6 +25,14 @@ import {
   scoreLexicalMatch,
   tokenizeSearchTerms,
 } from "@/lib/search/hybrid";
+import {
+  matchesMarketplaceEra,
+  normalizeEraFilter,
+  normalizeSortFilter,
+  sortMarketplaceProducts,
+  type MarketplaceEraKey,
+  type MarketplaceSort,
+} from "@/lib/search/marketplace-params";
 import { isValidUuid, rentalOverlapFilters } from "@/lib/validation";
 
 export {
@@ -160,16 +168,22 @@ function getCatalogProduct(id: string) {
 
 export function fixtureQueryProducts(filters?: {
   category?: string;
+  era?: MarketplaceEraKey;
+  sort?: MarketplaceSort;
   limit?: number;
   searchQuery?: string;
 }) {
   const category = normalizeCategoryFilter(filters?.category);
+  const era = normalizeEraFilter(filters?.era);
+  const sort = normalizeSortFilter(filters?.sort);
   const query = filters?.searchQuery?.trim() || "";
-  const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 100);
+  const limit = Math.min(Math.max(filters?.limit ?? 100, 1), 100);
 
   let items = FIXTURE_CATALOG.filter(
     (item) =>
-      item.available !== false && (!category || item.category === category),
+      item.available !== false &&
+      (!category || item.category === category) &&
+      (!era || matchesMarketplaceEra(item, era)),
   );
 
   if (query) {
@@ -180,12 +194,18 @@ export function fixtureQueryProducts(filters?: {
       .map((entry) => entry.item);
   }
 
+  items = sortMarketplaceProducts(items, sort);
+
   const data = items.slice(0, limit).map((item) => ({
     ...item,
     profiles: { full_name: "StageCraft Fixture Vault", avatar_url: null },
   }));
 
   return { data, error: null };
+}
+
+export function fixtureGetCatalogCount(): number {
+  return FIXTURE_CATALOG.filter((item) => item.available !== false).length;
 }
 
 export function fixtureGetProductById(id: string) {

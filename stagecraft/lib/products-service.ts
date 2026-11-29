@@ -3,9 +3,19 @@ import {
   normalizeCategoryFilter,
   type ProductCategoryName,
 } from "@/lib/search/hybrid";
+import {
+  matchesMarketplaceEra,
+  normalizeEraFilter,
+  normalizeSortFilter,
+  sortMarketplaceProducts,
+  type MarketplaceEraKey,
+  type MarketplaceSort,
+} from "@/lib/search/marketplace-params";
 
 export interface CatalogQueryFilters {
   category?: string;
+  era?: MarketplaceEraKey;
+  sort?: MarketplaceSort;
   limit?: number;
   searchQuery?: string;
 }
@@ -26,8 +36,30 @@ export async function queryCatalogProducts(
   try {
     const normalizedCategory: ProductCategoryName | undefined =
       normalizeCategoryFilter(filters?.category);
+    const normalizedEra = normalizeEraFilter(filters?.era);
+    const normalizedSort = normalizeSortFilter(filters?.sort);
     const cleanQuery = filters?.searchQuery?.trim().slice(0, 200) || "";
-    const limit = Math.min(Math.max(filters?.limit ?? 50, 1), 100);
+    const limit = Math.min(Math.max(filters?.limit ?? 100, 1), 100);
+    const sqlLimit = normalizedEra || normalizedSort !== "featured" ? 100 : limit;
+
+    const finalizeRows = <
+      T extends {
+        name?: string | null;
+        description?: string | null;
+        category?: string | null;
+        tags?: string[] | null;
+        rental_price_per_day?: number | null;
+      },
+    >(
+      rows: T[] | null,
+    ): T[] | null => {
+      if (!rows) return null;
+      const eraFiltered = normalizedEra
+        ? rows.filter((item) => matchesMarketplaceEra(item, normalizedEra))
+        : rows;
+      const sorted = sortMarketplaceProducts(eraFiltered, normalizedSort);
+      return sorted.slice(0, limit);
+    };
 
     const buildBaseQuery = () => {
       let query = supabase
@@ -45,14 +77,14 @@ export async function queryCatalogProducts(
     if (!cleanQuery) {
       const { data, error } = await buildBaseQuery()
         .order("created_at", { ascending: false })
-        .limit(limit);
+        .limit(sqlLimit);
 
       if (error) {
         console.error("Error fetching products:", error);
         return { data: null, error: error.message };
       }
 
-      return { data, error: null };
+      return { data: finalizeRows(data), error: null };
     }
 
     // Prefer weighted PostgreSQL Full-Text Search when search_tsv is available
@@ -62,10 +94,10 @@ export async function queryCatalogProducts(
         config: "english",
       })
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(sqlLimit);
 
     if (!ftsError) {
-      return { data: ftsData, error: null };
+      return { data: finalizeRows(ftsData), error: null };
     }
 
     const missingSearchTsv =
@@ -82,23 +114,23 @@ export async function queryCatalogProducts(
     if (!escaped) {
       const { data, error } = await buildBaseQuery()
         .order("created_at", { ascending: false })
-        .limit(limit);
-      return { data, error: error ? error.message : null };
+        .limit(sqlLimit);
+      return { data: finalizeRows(data), error: error ? error.message : null };
     }
 
     const { data, error } = await buildBaseQuery()
       .or(`name.ilike.%${escaped}%,description.ilike.%${escaped}%`)
       .order("created_at", { ascending: false })
-      .limit(limit);
+      .limit(sqlLimit);
 
     if (error) {
       console.error("Error fetching products (fallback):", error);
       return { data: null, error: error.message };
     }
 
-    return { data, error: null };
+    return { data: finalizeRows(data), error: null };
   } catch (error) {
-    console.error("Unexpected error fetching products:", error);
+    console.error("Unexpected error:", error);
     return { data: null, error: "Failed to fetch products" };
   }
 }

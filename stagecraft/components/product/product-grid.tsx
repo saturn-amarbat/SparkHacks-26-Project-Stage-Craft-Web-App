@@ -1,7 +1,7 @@
 import Link from 'next/link';
+import { Sparkles } from 'lucide-react';
 import { ProductCard } from './product-card';
 import { Button } from '@/components/ui/button';
-import { StaggerContainer, StaggerItem } from '@/components/ui/motion';
 
 interface Product {
   id: string;
@@ -18,40 +18,54 @@ interface ProductGridProps {
   products: Product[];
   hasActiveFilters?: boolean;
   clearHref?: string;
+  searchQuery?: string;
 }
 
 export function ProductGrid({
   products,
   hasActiveFilters = false,
   clearHref = '/marketplace',
+  searchQuery = '',
 }: ProductGridProps) {
   if (!products || products.length === 0) {
+    const trimmedQuery = searchQuery.trim();
+    const chatHref = trimmedQuery
+      ? `/chat?q=${encodeURIComponent(trimmedQuery)}`
+      : '/chat';
+
     return (
-      <div className="text-center py-12 border rounded-2xl bg-muted/20">
-        <p className="text-muted-foreground text-lg">
+      <div className="text-center py-14 px-4 border border-border rounded-2xl bg-muted/20 space-y-4">
+        <p className="text-foreground font-medium text-lg">
           {hasActiveFilters
             ? 'No matching products found for your active filters'
             : 'No products found'}
         </p>
-        <p className="text-sm text-muted-foreground mt-2">
-          Try adjusting your search query or clearing your category filters
+        <p className="text-sm text-muted-foreground max-w-md mx-auto">
+          Try clearing filters or describe your scene mood to the AI assistant
+          for hybrid semantic recommendations.
         </p>
-        {hasActiveFilters && (
-          <Link href={clearHref} className="inline-block mt-4">
-            <Button variant="outline">Clear filters</Button>
+        <div className="flex flex-wrap justify-center gap-3 pt-1">
+          {hasActiveFilters && (
+            <Link href={clearHref}>
+              <Button variant="outline">Clear filters</Button>
+            </Link>
+          )}
+          <Link href={chatHref}>
+            <Button className="gap-2">
+              <Sparkles className="h-4 w-4" />
+              Search by scene mood in AI Assistant →
+            </Button>
           </Link>
-        )}
+        </div>
       </div>
     );
   }
 
   return (
-    <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
       {products.map((product) => (
-        <StaggerItem key={product.id} className="h-full">
-          <ProductCard product={product} />
-        </StaggerItem>
+        <ProductCard key={product.id} product={product} />
       ))}
-    </StaggerContainer>
+    </div>
   );
 }

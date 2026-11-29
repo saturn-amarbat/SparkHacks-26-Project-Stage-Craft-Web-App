@@ -34,7 +34,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['1920s', 'tuxedo', 'menswear', 'formal', 'black', 'jazz age', 'gatsby', 'hamlet'],
     rental_price_per_day: 45.00,
     purchase_price: 380.00,
-    image_url: '/product-placeholder.svg',
+    image_url: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800',
   },
   {
     name: 'Replica Human Skull (Yorick)',
@@ -43,7 +43,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['skull', 'yorick', 'hamlet', 'shakespeare', 'graveyard', 'prop', 'death'],
     rental_price_per_day: 15.00,
     purchase_price: 95.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/replica-human-skull-yorick.jpg',
   },
   {
     name: 'Art Deco Cufflinks Set',
@@ -52,7 +52,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['art deco', '1920s', 'accessories', 'cufflinks', 'jewelry', 'menswear'],
     rental_price_per_day: 8.00,
     purchase_price: 45.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/art-deco-cufflinks.jpg',
   },
   {
     name: 'Vintage Pocket Watch',
@@ -61,7 +61,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['pocket watch', '1920s', 'accessory', 'prop', 'timepiece', 'vintage'],
     rental_price_per_day: 12.00,
     purchase_price: 120.00,
-    image_url: '/product-placeholder.svg',
+    image_url: 'https://images.unsplash.com/photo-1509048191080-d2984bad6ae5?w=800',
   },
   {
     name: 'Art Deco Cigarette Case',
@@ -70,7 +70,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['cigarette case', 'art deco', '1920s', 'prop', 'silver', 'accessory'],
     rental_price_per_day: 10.00,
     purchase_price: 65.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/art-deco-cigarette-case.jpg',
   },
   {
     name: 'Vintage Dagger with Sheath',
@@ -79,7 +79,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['dagger', 'weapon', 'hamlet', 'shakespeare', 'combat', 'stage weapon'],
     rental_price_per_day: 18.00,
     purchase_price: 140.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/vintage-dagger-with-sheath.jpg',
   },
 
   // COSTUMES - Period and Character-Specific
@@ -90,7 +90,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['victorian', 'dress', 'gothic', 'mourning', 'period', 'womens'],
     rental_price_per_day: 55.00,
     purchase_price: 450.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/victorian-gothic-dress.jpg',
   },
   {
     name: 'Flapper Dress (Gold Sequins)',
@@ -99,7 +99,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['1920s', 'flapper', 'dress', 'sequins', 'jazz age', 'womens', 'gatsby'],
     rental_price_per_day: 48.00,
     purchase_price: 320.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/flapper-dress-gold-sequins.jpg',
   },
   {
     name: 'Medieval Knight Armor Set',
@@ -108,7 +108,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['medieval', 'armor', 'knight', 'period', 'shakespeare', 'fantasy'],
     rental_price_per_day: 85.00,
     purchase_price: 850.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/medieval-knight-armor.jpg',
   },
   {
     name: 'Renaissance Noble Doublet',
@@ -117,7 +117,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['renaissance', 'doublet', 'shakespeare', 'elizabethan', 'noble', 'menswear'],
     rental_price_per_day: 42.00,
     purchase_price: 285.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/renaissance-noble-doublet.jpg',
   },
   {
     name: '1950s Housewife Dress',
@@ -126,7 +126,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['1950s', 'vintage', 'housewife', 'dress', 'retro', 'womens'],
     rental_price_per_day: 35.00,
     purchase_price: 175.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/1950s-housewife-dress.jpg',
   },
   {
     name: 'Edwardian Walking Suit',
@@ -135,7 +135,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['edwardian', 'victorian', 'walking suit', 'period', 'womens', '1900s'],
     rental_price_per_day: 52.00,
     purchase_price: 395.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/edwardian-walking-suit.jpg',
   },
   {
     name: 'Elizabethan Court Gown',
@@ -144,7 +144,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['elizabethan', 'gown', 'shakespeare', 'royalty', 'renaissance', 'womens'],
     rental_price_per_day: 95.00,
     purchase_price: 1200.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/elizabethan-court-gown.jpg',
   },
   {
     name: 'Pirate Captain Coat',
@@ -153,7 +153,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['pirate', 'captain', 'coat', 'adventure', 'theatrical', 'menswear'],
     rental_price_per_day: 48.00,
     purchase_price: 320.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/pirate-captain-coat.jpg',
   },
   {
     name: 'Ancient Roman Toga',
@@ -162,7 +162,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['roman', 'toga', 'ancient', 'classical', 'shakespeare', 'julius caesar'],
     rental_price_per_day: 32.00,
     purchase_price: 195.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/ancient-roman-toga.jpg',
   },
   {
     name: 'Regency Era Ball Gown',
@@ -171,7 +171,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['regency', 'ball gown', 'jane austen', 'empire waist', 'period', 'womens'],
     rental_price_per_day: 68.00,
     purchase_price: 580.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/regency-era-ball-gown.jpg',
   },
   {
     name: '1970s Disco Outfit',
@@ -180,7 +180,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['1970s', 'disco', 'bell bottoms', 'retro', 'menswear', 'vintage'],
     rental_price_per_day: 38.00,
     purchase_price: 245.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/1970s-disco-outfit.jpg',
   },
   {
     name: 'Steampunk Aviator Ensemble',
@@ -189,7 +189,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['steampunk', 'victorian', 'aviator', 'fantasy', 'goggles', 'gears'],
     rental_price_per_day: 58.00,
     purchase_price: 425.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/steampunk-aviator-ensemble.jpg',
   },
   {
     name: 'Medieval Peasant Tunic',
@@ -198,7 +198,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['medieval', 'peasant', 'tunic', 'ensemble', 'period', 'simple'],
     rental_price_per_day: 25.00,
     purchase_price: 145.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/medieval-peasant-tunic.jpg',
   },
   {
     name: 'Victorian Gentleman Suit',
@@ -207,7 +207,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['victorian', 'suit', 'gentleman', 'formal', 'period', 'menswear'],
     rental_price_per_day: 52.00,
     purchase_price: 395.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/victorian-gentleman-suit.jpg',
   },
 
   // PROPS - Essential theatrical items
@@ -218,7 +218,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['crown', 'royalty', 'shakespeare', 'king', 'queen', 'golden'],
     rental_price_per_day: 22.00,
     purchase_price: 185.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/golden-crown-royal.jpg',
   },
   {
     name: 'Ornate Wooden Throne',
@@ -226,7 +226,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     category: 'Prop',
     tags: ['throne', 'chair', 'royalty', 'furniture', 'shakespeare', 'royal'],
     rental_price_per_day: 125.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/ornate-wooden-throne.jpg',
   },
   {
     name: 'Theatrical Sword (Rapier)',
@@ -235,7 +235,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['sword', 'rapier', 'weapon', 'stage combat', 'shakespeare', 'duel'],
     rental_price_per_day: 20.00,
     purchase_price: 165.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/theatrical-sword-rapier.jpg',
   },
   {
     name: 'Crystal Ball with Stand',
@@ -244,7 +244,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['crystal ball', 'mystical', 'fortune teller', 'magic', 'glass'],
     rental_price_per_day: 18.00,
     purchase_price: 125.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/crystal-ball-with-stand.jpg',
   },
   {
     name: 'Vintage Typewriter (1940s)',
@@ -253,7 +253,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['typewriter', '1940s', 'vintage', 'office', 'prop', 'working'],
     rental_price_per_day: 35.00,
     purchase_price: 450.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/vintage-typewriter-1940s.jpg',
   },
   {
     name: 'Ornate Silver Candelabra',
@@ -262,7 +262,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['candelabra', 'candles', 'gothic', 'dining', 'silver', 'period'],
     rental_price_per_day: 28.00,
     purchase_price: 210.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/ornate-silver-candelabra.jpg',
   },
   {
     name: 'Vintage Rotary Telephone',
@@ -271,7 +271,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['telephone', '1950s', 'rotary', 'vintage', 'prop', 'office'],
     rental_price_per_day: 15.00,
     purchase_price: 95.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/vintage-rotary-telephone.jpg',
   },
   {
     name: 'Leather-Bound Books Set',
@@ -280,7 +280,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['books', 'library', 'study', 'vintage', 'leather', 'set'],
     rental_price_per_day: 25.00,
     purchase_price: 180.00,
-    image_url: '/product-placeholder.svg',
+    image_url: 'https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=800',
   },
   {
     name: 'Vintage Poison Bottle',
@@ -289,7 +289,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['poison', 'bottle', 'shakespeare', 'romeo juliet', 'glass', 'prop'],
     rental_price_per_day: 12.00,
     purchase_price: 45.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/vintage-poison-bottle.jpg',
   },
   {
     name: 'Medieval Scroll Set',
@@ -298,7 +298,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['scroll', 'parchment', 'medieval', 'letter', 'period', 'royal'],
     rental_price_per_day: 18.00,
     purchase_price: 85.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/medieval-scroll-set.jpg',
   },
   {
     name: 'Victorian Tea Set',
@@ -307,7 +307,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['tea set', 'victorian', 'porcelain', 'dining', 'period', 'china'],
     rental_price_per_day: 32.00,
     purchase_price: 245.00,
-    image_url: '/product-placeholder.svg',
+    image_url: 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=800',
   },
   {
     name: 'Stage Combat Broadsword',
@@ -316,7 +316,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['sword', 'broadsword', 'medieval', 'weapon', 'stage combat', 'shakespeare'],
     rental_price_per_day: 22.00,
     purchase_price: 175.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/stage-combat-broadsword.jpg',
   },
   {
     name: 'Vintage Suitcase Set',
@@ -325,7 +325,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['suitcase', 'luggage', 'vintage', 'travel', 'leather', 'period'],
     rental_price_per_day: 28.00,
     purchase_price: 195.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/vintage-suitcase-set.jpg',
   },
   {
     name: 'Ornate Hand Mirror',
@@ -334,7 +334,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['mirror', 'victorian', 'vanity', 'silver', 'ornate', 'prop'],
     rental_price_per_day: 15.00,
     purchase_price: 85.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/ornate-hand-mirror.jpg',
   },
   {
     name: 'Quill and Ink Set',
@@ -343,7 +343,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['quill', 'ink', 'writing', 'period', 'shakespeare', 'medieval'],
     rental_price_per_day: 12.00,
     purchase_price: 55.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/quill-and-ink-set.jpg',
   },
 
   // EQUIPMENT - Technical theatrical gear
@@ -354,7 +354,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['lighting', 'led', 'stage light', 'par can', 'dmx', 'technical'],
     rental_price_per_day: 45.00,
     purchase_price: 425.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/led-stage-light-par-can.jpg',
   },
   {
     name: 'Fog Machine (Professional)',
@@ -363,7 +363,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['fog machine', 'atmosphere', 'effects', 'smoke', 'technical'],
     rental_price_per_day: 65.00,
     purchase_price: 385.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/fog-machine-professional.jpg',
   },
   {
     name: 'Wireless Lavalier Microphone',
@@ -372,7 +372,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['microphone', 'audio', 'wireless', 'lavalier', 'sound', 'technical'],
     rental_price_per_day: 55.00,
     purchase_price: 495.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/wireless-lavalier-microphone.jpg',
   },
   {
     name: 'Spotlight (Follow Spot)',
@@ -381,7 +381,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['spotlight', 'follow spot', 'lighting', 'stage', 'technical'],
     rental_price_per_day: 85.00,
     purchase_price: 1250.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/spotlight-follow-spot.jpg',
   },
   {
     name: 'Stage Monitor Speakers',
@@ -390,7 +390,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['speakers', 'monitors', 'audio', 'sound', 'stage', 'technical'],
     rental_price_per_day: 75.00,
     purchase_price: 895.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/stage-monitor-speakers.jpg',
   },
   {
     name: 'Portable Sound Mixer',
@@ -399,7 +399,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['mixer', 'audio', 'sound', 'digital', 'technical', 'console'],
     rental_price_per_day: 95.00,
     purchase_price: 1450.00,
-    image_url: '/product-placeholder.svg',
+    image_url: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=800',
   },
   {
     name: 'Black Velour Stage Drapes',
@@ -408,7 +408,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['drapes', 'curtains', 'backdrop', 'stage', 'black', 'velour'],
     rental_price_per_day: 125.00,
     purchase_price: 950.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/black-velour-stage-drapes.jpg',
   },
   {
     name: 'Moving Head Light',
@@ -417,7 +417,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['moving head', 'intelligent lighting', 'dmx', 'stage light', 'technical'],
     rental_price_per_day: 115.00,
     purchase_price: 1650.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/moving-head-light.jpg',
   },
   {
     name: 'Backdrop Stand System',
@@ -426,7 +426,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['backdrop', 'stand', 'support', 'stage', 'technical', 'portable'],
     rental_price_per_day: 35.00,
     purchase_price: 245.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/backdrop-stand-system.jpg',
   },
   {
     name: 'Theater Fresnel Light Kit',
@@ -435,7 +435,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['fresnel', 'lighting', 'stage light', 'kit', 'technical', 'theater'],
     rental_price_per_day: 145.00,
     purchase_price: 1850.00,
-    image_url: '/product-placeholder.svg',
+    image_url: '/catalog/theater-fresnel-light-kit.jpg',
   },
 ];
 

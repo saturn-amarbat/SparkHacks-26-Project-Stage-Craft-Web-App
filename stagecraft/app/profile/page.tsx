@@ -3,6 +3,7 @@ import { getUserProfile, getUserRentals } from '@/app/actions/profile';
 import { ProfileHeader } from '@/components/profile/profile-header';
 import { RentalHistory } from '@/components/profile/rental-history';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -15,22 +16,64 @@ export default async function ProfilePage() {
   }
 
   const { data: rentals } = await getUserRentals();
+  const rentalRows = rentals || [];
+
+  const pendingCount = rentalRows.filter(
+    (r) => r.status === 'pending',
+  ).length;
+  const activeCount = rentalRows.filter(
+    (r) => r.status === 'confirmed' || r.status === 'active',
+  ).length;
+  const pastCount = rentalRows.filter(
+    (r) => r.status === 'completed' || r.status === 'cancelled',
+  ).length;
 
   return (
-    <div className="container mx-auto px-4 py-8 pt-24">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pt-24">
       <ProfileHeader profile={profile} />
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <Card className="border-border bg-card shadow-none">
+          <CardContent className="p-4 flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">
+              Pending Requests
+            </span>
+            <span className="text-2xl font-bold font-heading">
+              {pendingCount}
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="border-border bg-card shadow-none">
+          <CardContent className="p-4 flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">
+              Confirmed &amp; Active
+            </span>
+            <span className="text-2xl font-bold font-heading">
+              {activeCount}
+            </span>
+          </CardContent>
+        </Card>
+        <Card className="border-border bg-card shadow-none">
+          <CardContent className="p-4 flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">
+              Completed / Past
+            </span>
+            <span className="text-2xl font-bold font-heading">{pastCount}</span>
+          </CardContent>
+        </Card>
+      </div>
 
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-bold">
+            <h2 className="text-2xl font-bold font-heading">
               Rental &amp; Reservation History
             </h2>
-            <p className="text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Track your pending reservation requests and active rentals.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link href="/marketplace">
               <Button variant="outline" size="sm">
                 Browse Marketplace
@@ -42,7 +85,7 @@ export default async function ProfilePage() {
           </div>
         </div>
 
-        <RentalHistory rentals={rentals || []} />
+        <RentalHistory rentals={rentalRows} />
       </section>
     </div>
   );

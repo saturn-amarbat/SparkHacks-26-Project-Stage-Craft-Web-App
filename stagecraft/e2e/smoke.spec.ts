@@ -130,7 +130,7 @@ test('StageCraft core journey: home, marketplace filters, demo auth, AI search-t
     .getByRole('button', { name: /Send Casting Inquiry/i })
     .click();
   await expect(
-    page.getByText(/Inquiry note recorded \(preview\)/i),
+    page.getByText(/Inquiry recorded/i),
   ).toBeVisible();
 
   errors.assertClean();
