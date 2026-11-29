@@ -1,6 +1,13 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import {
+  DEMO_SESSION_COOKIE,
+  fixtureCheckAvailability,
+  fixtureGetUserRentals,
+  isDemoFixturesEnabled,
+} from "@/lib/demo/fixtures";
 import {
   checkAvailabilityForProduct,
   createRentalForUser,
@@ -12,11 +19,22 @@ export async function checkAvailability(
   startDate: string,
   endDate: string,
 ) {
+  if (isDemoFixturesEnabled()) {
+    return fixtureCheckAvailability(productId, startDate, endDate);
+  }
   const supabase = await createClient();
   return checkAvailabilityForProduct(supabase, productId, startDate, endDate);
 }
 
 export async function getUserRentals() {
+  if (isDemoFixturesEnabled()) {
+    const cookieStore = await cookies();
+    if (cookieStore.get(DEMO_SESSION_COOKIE)?.value !== "1") {
+      return { data: null, error: "Not authenticated" };
+    }
+    return fixtureGetUserRentals();
+  }
+
   const supabase = await createClient();
   const {
     data: { user },

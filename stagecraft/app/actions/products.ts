@@ -1,6 +1,11 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import {
+  fixtureGetProductById,
+  fixtureQueryProducts,
+  isDemoFixturesEnabled,
+} from '@/lib/demo/fixtures';
 import { queryCatalogProducts } from '@/lib/products-service';
 
 export async function getProducts(filters?: {
@@ -8,11 +13,18 @@ export async function getProducts(filters?: {
   limit?: number;
   searchQuery?: string;
 }) {
+  if (isDemoFixturesEnabled()) {
+    return fixtureQueryProducts(filters);
+  }
   const supabase = await createClient();
   return queryCatalogProducts(supabase, filters);
 }
 
 export async function getProductById(id: string) {
+  if (isDemoFixturesEnabled()) {
+    return fixtureGetProductById(id);
+  }
+
   try {
     const supabase = await createClient();
 
@@ -35,6 +47,10 @@ export async function getProductById(id: string) {
 }
 
 export async function getFeaturedProducts(limit: number = 6) {
+  if (isDemoFixturesEnabled()) {
+    return fixtureQueryProducts({ limit });
+  }
+
   try {
     const supabase = await createClient();
 

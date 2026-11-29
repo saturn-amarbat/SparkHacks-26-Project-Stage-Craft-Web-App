@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import OpenAI from "openai";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -9,8 +10,22 @@ import {
   type AppSupabaseClient,
   type CatalogProduct,
 } from "@/lib/ai/tools";
+import {
+  MAX_CHAT_BODY_BYTES,
+  defaultChatRateLimiter,
+  extractClientIp,
+  type RateLimiter,
+} from "@/lib/ai/rate-limit";
+import {
+  buildChatTelemetryEvent,
+  emitChatTelemetry,
+  type ChatTelemetryEvent,
+} from "@/lib/ai/telemetry";
+import {
+  DEFAULT_SEMANTIC_THRESHOLD,
+  type SearchMode,
+} from "@/lib/search/hybrid";
 import { resolveCartProductIds } from "@/lib/validation";
-import { DEFAULT_SEMANTIC_THRESHOLD } from "@/lib/search/hybrid";
 
 export const MAX_TOOL_ITERATIONS = 3;
 export const MAX_TOOL_CALLS_PER_ITERATION = 6;
@@ -195,6 +210,10 @@ export interface ChatCompletionResult {
   choices: Array<{
     message: OpenAI.Chat.Completions.ChatCompletionMessage;
   }>;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+  };
 }
 
 export interface ChatHandlerDeps {
@@ -207,6 +226,8 @@ export interface ChatHandlerDeps {
   searchInventory?: typeof inventorySemanticSearch;
   checkAvailability?: typeof checkProductAvailability;
   addCartBundle?: typeof createCartBundle;
+  rateLimiter?: RateLimiter;
+  emitTelemetry?: (event: ChatTelemetryEvent) => void;
 }
 
 function defaultChatCompletion(params: ChatCompletionParams) {
@@ -223,32 +244,73 @@ export async function handleChatRequest(
   req: Request,
   deps: ChatHandlerDeps = {},
 ): Promise<Response> {
+  const requestId = randomUUID();
+  const startedAt = performance.now();
+  const logTelemetry = deps.emitTelemetry ?? emitChatTelemetry;
+  const rateLimiter = deps.rateLimiter ?? defaultChatRateLimiter;
+
+  let searchMode: SearchMode | "none" = "none";
+  let toolIterations = 0;
+  let promptTokens = 0;
+  let completionTokens = 0;
+  let rateLimitRemaining = 0;
+
+  const finalize = (
+    status: number,
+    payload: Record<string, unknown>,
+    headers?: Record<string, string>,
+  ) => {
+    logTelemetry(
+      buildChatTelemetryEvent({
+        requestId,
+        status,
+        searchMode,
+        toolIterations,
+        latencyMs: performance.now() - startedAt,
+        promptTokens,
+        completionTokens,
+        rateLimitRemaining,
+      }),
+    );
+    return Response.json(payload, { status, headers });
+  };
+
   try {
+    const contentLengthHeader = req.headers.get("content-length");
+    if (contentLengthHeader && Number(contentLengthHeader) > MAX_CHAT_BODY_BYTES) {
+      return finalize(413, { error: "Chat payload exceeds size limit" });
+    }
+
+    let rawText: string;
+    try {
+      rawText = await req.text();
+    } catch {
+      return finalize(400, { error: "Invalid request body" });
+    }
+
+    if (Buffer.byteLength(rawText, "utf8") > MAX_CHAT_BODY_BYTES) {
+      return finalize(413, { error: "Chat payload exceeds size limit" });
+    }
+
     let rawBody: unknown;
     try {
-      rawBody = await req.json();
+      rawBody = JSON.parse(rawText);
     } catch {
-      return Response.json({ error: "Invalid JSON payload" }, { status: 400 });
+      return finalize(400, { error: "Invalid JSON payload" });
     }
 
     const parsedRequest = ChatRequestSchema.safeParse(rawBody);
     if (!parsedRequest.success) {
-      return Response.json(
-        {
-          error:
-            parsedRequest.error.issues[0]?.message || "Invalid chat payload",
-        },
-        { status: 400 },
-      );
+      return finalize(400, {
+        error:
+          parsedRequest.error.issues[0]?.message || "Invalid chat payload",
+      });
     }
 
     const hasOpenAiKey =
       deps.hasOpenAiKey ?? (() => Boolean(process.env.OPENAI_API_KEY));
     if (!hasOpenAiKey()) {
-      return Response.json(
-        { error: "Missing OPENAI_API_KEY in environment." },
-        { status: 500 },
-      );
+      return finalize(500, { error: "Missing OPENAI_API_KEY in environment." });
     }
 
     const supabase = await (deps.createSupabaseClient ?? createClient)();
@@ -257,11 +319,28 @@ export async function handleChatRequest(
     } = await supabase.auth.getUser();
 
     if (!user?.id) {
-      return Response.json(
+      return finalize(401, {
+        error: "User not authenticated. Please sign in to use the assistant.",
+      });
+    }
+
+    const clientIp = extractClientIp(req);
+    const rateResult = rateLimiter.consume(`user:${user.id}:ip:${clientIp}`);
+    rateLimitRemaining = rateResult.remaining;
+
+    if (!rateResult.allowed) {
+      return finalize(
+        429,
         {
-          error: "User not authenticated. Please sign in to use the assistant.",
+          error:
+            "Rate limit exceeded. Please wait before sending another message.",
+          retryAfterSeconds: rateResult.retryAfterSeconds,
         },
-        { status: 401 },
+        {
+          "Retry-After": String(rateResult.retryAfterSeconds),
+          "X-RateLimit-Limit": String(rateResult.limit),
+          "X-RateLimit-Remaining": "0",
+        },
       );
     }
 
@@ -314,6 +393,9 @@ export async function handleChatRequest(
         tool_choice: "auto",
       });
 
+      promptTokens += completion.usage?.prompt_tokens ?? 0;
+      completionTokens += completion.usage?.completion_tokens ?? 0;
+
       const responseMessage = completion.choices[0]?.message;
       if (!responseMessage) {
         break;
@@ -328,6 +410,7 @@ export async function handleChatRequest(
         break;
       }
 
+      toolIterations += 1;
       conversation.push(responseMessage);
 
       const toolCalls = responseMessage.tool_calls;
@@ -367,6 +450,9 @@ export async function handleChatRequest(
                   DEFAULT_SEMANTIC_THRESHOLD,
                   args.data.limit ?? 5,
                 );
+                if (searchRes.searchMode) {
+                  searchMode = searchRes.searchMode;
+                }
                 functionResult = searchRes;
 
                 if (searchRes.success && Array.isArray(searchRes.products)) {
@@ -468,6 +554,8 @@ export async function handleChatRequest(
         model: "gpt-4o",
         messages: conversation,
       });
+      promptTokens += finalResponse.usage?.prompt_tokens ?? 0;
+      completionTokens += finalResponse.usage?.completion_tokens ?? 0;
       finalMessageContent =
         finalResponse.choices[0]?.message?.content || "No response generated";
     }
@@ -475,20 +563,25 @@ export async function handleChatRequest(
     const responseProducts = Array.from(currentTurnProductsMap.values());
     const addedProductIds = Array.from(addedProductIdSet);
 
-    return Response.json({
-      message: finalMessageContent,
-      ...(responseProducts.length > 0 && { products: responseProducts }),
-      cartUpdated,
-      itemsAdded: totalItemsAdded,
-      ...(addedProductIds.length > 0 && { addedProductIds }),
-    });
+    return finalize(
+      200,
+      {
+        message: finalMessageContent,
+        ...(responseProducts.length > 0 && { products: responseProducts }),
+        cartUpdated,
+        itemsAdded: totalItemsAdded,
+        ...(addedProductIds.length > 0 && { addedProductIds }),
+      },
+      {
+        "X-RateLimit-Remaining": String(rateLimitRemaining),
+      },
+    );
   } catch (error: unknown) {
     console.error("Error in chat API:", error);
     const errorMessage =
       error instanceof Error ? error.message : "Unknown error";
-    return Response.json(
-      { error: `Failed to process chat request: ${errorMessage}` },
-      { status: 500 },
-    );
+    return finalize(500, {
+      error: `Failed to process chat request: ${errorMessage}`,
+    });
   }
 }

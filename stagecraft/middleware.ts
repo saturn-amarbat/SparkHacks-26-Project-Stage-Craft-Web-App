@@ -1,10 +1,30 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  DEMO_SESSION_COOKIE,
+  isDemoFixturesEnabled,
+} from '@/lib/demo/config';
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
+
+  const protectedRoutes = ['/cart', '/profile', '/checkout'];
+  const isProtectedRoute = protectedRoutes.some((route) =>
+    request.nextUrl.pathname.startsWith(route)
+  );
+
+  if (isDemoFixturesEnabled()) {
+    const hasDemoSession =
+      request.cookies.get(DEMO_SESSION_COOKIE)?.value === '1';
+    if (isProtectedRoute && !hasDemoSession) {
+      const redirectUrl = new URL('/login', request.url);
+      redirectUrl.searchParams.set('redirectTo', request.nextUrl.pathname);
+      return NextResponse.redirect(redirectUrl);
+    }
+    return supabaseResponse;
+  }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -40,12 +60,6 @@ export async function middleware(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  // Protected routes that require authentication
-  const protectedRoutes = ['/cart', '/chat', '/profile', '/checkout'];
-  const isProtectedRoute = protectedRoutes.some((route) =>
-    request.nextUrl.pathname.startsWith(route)
-  );
 
   // If accessing protected route without auth, redirect to login
   if (isProtectedRoute && !user) {
