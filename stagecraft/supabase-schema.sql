@@ -152,7 +152,7 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_product_available boolean;
@@ -308,7 +308,7 @@ begin
   );
   return new;
 end;
-$$ language plpgsql security definer;
+$$ language plpgsql security definer set search_path = public, pg_temp;
 
 -- Trigger to create profile on user signup
 create or replace trigger on_auth_user_created
