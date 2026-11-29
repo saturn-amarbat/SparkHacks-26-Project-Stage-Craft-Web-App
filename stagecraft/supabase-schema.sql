@@ -1,6 +1,27 @@
 -- Enable necessary extensions
 create extension if not exists "uuid-ossp";
 create extension if not exists "vector";
+create extension if not exists "btree_gist";
+
+-- Immutable helper for weighted PostgreSQL Full-Text Search document on products
+create or replace function public.products_search_tsvector (
+  p_name text,
+  p_description text,
+  p_category text,
+  p_tags text[]
+)
+returns tsvector
+language sql
+immutable
+parallel safe
+set search_path = public, pg_temp
+as $$
+  select
+    setweight(to_tsvector('english', coalesce(p_name, '')), 'A') ||
+    setweight(to_tsvector('english', coalesce(p_category, '')), 'B') ||
+    setweight(to_tsvector('english', coalesce(array_to_string(p_tags, ' '), '')), 'B') ||
+    setweight(to_tsvector('english', coalesce(p_description, '')), 'C');
+$$;
 
 -- Create profiles table
 create table if not exists profiles (
@@ -27,6 +48,9 @@ create table if not exists products (
   owner_id uuid references profiles(id) on delete cascade not null,
   available boolean default true,
   embedding vector(1536), -- For semantic search
+  search_tsv tsvector generated always as (
+    public.products_search_tsvector(name, description, category, tags)
+  ) stored,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
@@ -42,7 +66,12 @@ create table if not exists rentals (
   total_price numeric(10, 2) not null,
   status text check (status in ('pending', 'confirmed', 'active', 'completed', 'cancelled')) default 'pending',
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
-  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  constraint rentals_valid_dates_check check (start_date <= end_date),
+  constraint rentals_no_overlapping_active_dates exclude using gist (
+    product_id with =,
+    daterange(start_date, end_date, '[]') with &&
+  ) where (status in ('pending', 'confirmed', 'active'))
 );
 
 -- Create cart_items table
@@ -94,9 +123,11 @@ create table if not exists order_items (
   created_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
--- Create indexes for better performance
+-- Create indexes for relational lookups, pgvector semantic search, and FTS
 create index if not exists products_owner_id_idx on products(owner_id);
 create index if not exists products_category_idx on products(category);
+create index if not exists products_embedding_hnsw_idx on products using hnsw (embedding vector_cosine_ops);
+create index if not exists products_search_tsv_gin_idx on products using gin (search_tsv);
 create index if not exists rentals_product_id_idx on rentals(product_id);
 create index if not exists rentals_renter_id_idx on rentals(renter_id);
 create index if not exists rentals_dates_idx on rentals(start_date, end_date);
@@ -200,98 +231,128 @@ alter table gig_listings enable row level security;
 alter table orders enable row level security;
 alter table order_items enable row level security;
 
--- RLS Policies for profiles
+-- RLS Policies for profiles (idempotent)
+drop policy if exists "Public profiles are viewable by everyone" on profiles;
 create policy "Public profiles are viewable by everyone"
   on profiles for select
   using (true);
 
+drop policy if exists "Users can insert their own profile" on profiles;
 create policy "Users can insert their own profile"
   on profiles for insert
   with check (auth.uid() = id);
 
+drop policy if exists "Users can update own profile" on profiles;
 create policy "Users can update own profile"
   on profiles for update
   using (auth.uid() = id);
 
--- RLS Policies for products
+-- RLS Policies for products (idempotent)
+drop policy if exists "Products are viewable by everyone" on products;
 create policy "Products are viewable by everyone"
   on products for select
   using (true);
 
+drop policy if exists "Users can insert their own products" on products;
 create policy "Users can insert their own products"
   on products for insert
   with check (auth.uid() = owner_id);
 
+drop policy if exists "Users can update their own products" on products;
 create policy "Users can update their own products"
   on products for update
   using (auth.uid() = owner_id);
 
+drop policy if exists "Users can delete their own products" on products;
 create policy "Users can delete their own products"
   on products for delete
   using (auth.uid() = owner_id);
 
--- RLS Policies for rentals
+-- RLS Policies for rentals (idempotent)
+drop policy if exists "Users can view their own rentals" on rentals;
 create policy "Users can view their own rentals"
   on rentals for select
   using (auth.uid() = renter_id or auth.uid() = owner_id);
 
+drop policy if exists "Users can create rentals" on rentals;
 create policy "Users can create rentals"
   on rentals for insert
   with check (auth.uid() = renter_id);
 
+drop policy if exists "Renters and owners can update rentals" on rentals;
 create policy "Renters and owners can update rentals"
   on rentals for update
   using (auth.uid() = renter_id or auth.uid() = owner_id);
 
--- RLS Policies for cart_items
+-- RLS Policies for cart_items (idempotent)
+drop policy if exists "Users can view their own cart" on cart_items;
 create policy "Users can view their own cart"
   on cart_items for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can add to their own cart" on cart_items;
 create policy "Users can add to their own cart"
   on cart_items for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update their own cart" on cart_items;
 create policy "Users can update their own cart"
   on cart_items for update
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can delete from their own cart" on cart_items;
 create policy "Users can delete from their own cart"
   on cart_items for delete
   using (auth.uid() = user_id);
 
--- RLS Policies for gig_listings
+-- RLS Policies for gig_listings (idempotent)
+drop policy if exists "Gig listings are viewable by everyone" on gig_listings;
 create policy "Gig listings are viewable by everyone"
   on gig_listings for select
   using (true);
 
+drop policy if exists "Users can create gig listings" on gig_listings;
 create policy "Users can create gig listings"
   on gig_listings for insert
   with check (auth.uid() = posted_by);
 
+drop policy if exists "Users can update their own gig listings" on gig_listings;
 create policy "Users can update their own gig listings"
   on gig_listings for update
   using (auth.uid() = posted_by);
 
+drop policy if exists "Users can delete their own gig listings" on gig_listings;
 create policy "Users can delete their own gig listings"
   on gig_listings for delete
   using (auth.uid() = posted_by);
 
--- RLS Policies for orders
+-- RLS Policies for orders (idempotent)
+drop policy if exists "Users can view their own orders" on orders;
 create policy "Users can view their own orders"
   on orders for select
   using (auth.uid() = buyer_id);
 
+drop policy if exists "Users can create orders" on orders;
 create policy "Users can create orders"
   on orders for insert
   with check (auth.uid() = buyer_id);
 
--- RLS Policies for order_items
+-- RLS Policies for order_items (idempotent)
+drop policy if exists "Users can view their own order items" on order_items;
 create policy "Users can view their own order items"
   on order_items for select
   using (
-    auth.uid() in (
-      select buyer_id from orders where id = order_items.order_id
+    exists (
+      select 1 from orders where id = order_items.order_id and buyer_id = auth.uid()
+    )
+  );
+
+drop policy if exists "Users can insert their own order items" on order_items;
+create policy "Users can insert their own order items"
+  on order_items for insert
+  with check (
+    exists (
+      select 1 from orders where id = order_items.order_id and buyer_id = auth.uid()
     )
   );
 
@@ -324,18 +385,23 @@ begin
 end;
 $$ language plpgsql;
 
--- Triggers for updated_at
+-- Triggers for updated_at (idempotent)
+drop trigger if exists update_profiles_updated_at on profiles;
 create trigger update_profiles_updated_at before update on profiles
   for each row execute procedure update_updated_at_column();
 
+drop trigger if exists update_products_updated_at on products;
 create trigger update_products_updated_at before update on products
   for each row execute procedure update_updated_at_column();
 
+drop trigger if exists update_rentals_updated_at on rentals;
 create trigger update_rentals_updated_at before update on rentals
   for each row execute procedure update_updated_at_column();
 
+drop trigger if exists update_gig_listings_updated_at on gig_listings;
 create trigger update_gig_listings_updated_at before update on gig_listings
   for each row execute procedure update_updated_at_column();
 
+drop trigger if exists update_orders_updated_at on orders;
 create trigger update_orders_updated_at before update on orders
   for each row execute procedure update_updated_at_column();
