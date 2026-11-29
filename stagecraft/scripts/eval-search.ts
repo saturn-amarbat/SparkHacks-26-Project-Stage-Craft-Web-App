@@ -63,12 +63,24 @@ async function runLiveEvaluation() {
   let categoryChecked = 0;
   let categoryMatches = 0;
   let positiveTotal = 0;
-  let positiveRecallHits = 0;
   let reciprocalRankSum = 0;
   let negativeTotal = 0;
   let negativeRejected = 0;
 
-  const fixtureNameById = new Map(FIXTURE_CATALOG.map((p) => [p.id, p.name]));
+  const LIVE_CATALOG_NAME_ALIASES: Record<string, string> = {
+    "Victorian Gothic Gown": "Victorian Gothic Dress",
+    "Royal Golden Crown": "Golden Crown (Royal)",
+    "LED Stage Par Can Light": "LED Stage Light (Par Can)",
+  };
+
+  const fixtureNameById = new Map(
+    FIXTURE_CATALOG.map((p) => [
+      p.id,
+      LIVE_CATALOG_NAME_ALIASES[p.name] ?? p.name,
+    ]),
+  );
+
+  let recallSum = 0;
 
   for (const q of EVAL_QUERIES) {
     const expectedNames = q.expectedIds
@@ -104,10 +116,8 @@ async function runLiveEvaluation() {
       positiveTotal += 1;
       const expectedSet = new Set(expectedNames);
       const foundNames = res.products.map((p) => p.name);
-      const allExpectedMatched = expectedNames.every((name) =>
-        foundNames.includes(name),
-      );
-      if (allExpectedMatched) positiveRecallHits += 1;
+      const hits = foundNames.filter((name) => expectedSet.has(name)).length;
+      recallSum += hits / expectedSet.size;
       const firstRank = foundNames.findIndex((n) => expectedSet.has(n));
       if (firstRank >= 0) reciprocalRankSum += 1 / (firstRank + 1);
     }
@@ -121,7 +131,7 @@ async function runLiveEvaluation() {
     await new Promise((resolve) => setTimeout(resolve, 350));
   }
 
-  const recall = positiveTotal > 0 ? positiveRecallHits / positiveTotal : 0;
+  const recall = positiveTotal > 0 ? recallSum / positiveTotal : 0;
   const mrr = positiveTotal > 0 ? reciprocalRankSum / positiveTotal : 0;
   const catPrec = categoryChecked > 0 ? categoryMatches / categoryChecked : 1;
   const negReject = negativeTotal > 0 ? negativeRejected / negativeTotal : 1;

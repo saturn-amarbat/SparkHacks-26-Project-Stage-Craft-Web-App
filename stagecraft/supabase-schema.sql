@@ -137,7 +137,7 @@ create index if not exists gig_listings_posted_by_idx on gig_listings(posted_by)
 -- Create function for semantic search (with SQL-level category filter)
 create or replace function match_products (
   query_embedding vector(1536),
-  match_threshold float default 0.38,
+  match_threshold float default 0.58,
   match_count int default 5,
   filter_category text default null
 )
@@ -180,7 +180,7 @@ create or replace function search_products_hybrid (
   query_text text,
   query_embedding vector(1536) default null,
   filter_category text default null,
-  match_threshold float default 0.38,
+  match_threshold float default 0.58,
   match_count int default 5,
   rrf_k int default 60
 )

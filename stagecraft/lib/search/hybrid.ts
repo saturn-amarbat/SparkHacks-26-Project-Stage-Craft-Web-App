@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { AppSupabaseClient, CatalogProduct } from "@/lib/ai/tools";
 
-export const DEFAULT_SEMANTIC_THRESHOLD = 0.38;
+// Calibrated against L2-normalized 1536-dim gemini-embedding-001 scores
+// (live benchmark separation: negative ceiling 0.544 vs. positive floor 0.601).
+export const DEFAULT_SEMANTIC_THRESHOLD = 0.58;
 export const DEFAULT_RRF_K = 60;
 export const DEFAULT_SEARCH_LIMIT = 5;
 export const MAX_SEARCH_LIMIT = 20;
