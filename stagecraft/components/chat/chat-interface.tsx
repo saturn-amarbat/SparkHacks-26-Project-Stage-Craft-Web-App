@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { ChatMessage } from "./chat-message";
 import { ChatProductCard, ChatProduct } from "./chat-product-card";
 import { Badge } from "@/components/ui/badge";
+import { useCartStore } from "@/lib/store/cart-store";
 import { toast } from "sonner";
 
 interface Message {
@@ -32,6 +33,7 @@ export default function ChatInterface() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { refreshCart } = useCartStore();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -95,8 +97,9 @@ export default function ChatInterface() {
 
       setMessages((prev) => [...prev, assistantMessage]);
 
-      // Show toast only when the backend confirms items were persisted to the cart
+      // Show toast and sync header cart store when items were persisted
       if (data.cartUpdated === true) {
+        void refreshCart();
         toast.success("Items added to cart", {
           description: "Check your cart to review and preview checkout",
           icon: <ShoppingCart className="h-4 w-4" />,

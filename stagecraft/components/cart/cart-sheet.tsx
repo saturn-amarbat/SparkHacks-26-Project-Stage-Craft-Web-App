@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { X } from 'lucide-react';
@@ -13,33 +13,31 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCartStore } from '@/lib/store/cart-store';
-import { getCartItems, removeFromCart } from '@/app/actions/cart';
+import { removeFromCart } from '@/app/actions/cart';
+import {
+  calculateLineItemTotal,
+  calculateRentalDays,
+  formatRentalDate,
+} from '@/lib/pricing';
+import { toast } from 'sonner';
 
 export function CartSheet() {
-  const {
-    items,
-    isOpen,
-    closeCart,
-    setItems,
-    getTotalPrice,
-  } = useCartStore();
-
-  const loadCartItems = useCallback(async () => {
-    const { data } = await getCartItems();
-    if (data) {
-      setItems(data);
-    }
-  }, [setItems]);
+  const { items, isOpen, closeCart, refreshCart, getTotalPrice } =
+    useCartStore();
 
   useEffect(() => {
     if (isOpen) {
-      loadCartItems();
+      void refreshCart();
     }
-  }, [isOpen, loadCartItems]);
+  }, [isOpen, refreshCart]);
 
   const handleRemove = async (cartItemId: string) => {
-    await removeFromCart(cartItemId);
-    await loadCartItems();
+    const result = await removeFromCart(cartItemId);
+    if (!result.success) {
+      toast.error(result.error || 'Failed to remove item');
+      return;
+    }
+    await refreshCart();
   };
 
   const totalPrice = getTotalPrice();
@@ -67,20 +65,16 @@ export function CartSheet() {
                 {items.map((item) => {
                   if (!item.products) return null;
 
-                  const days =
-                    item.rental_start_date && item.rental_end_date
-                      ? Math.max(
-                          1,
-                          Math.ceil(
-                            (new Date(item.rental_end_date).getTime() -
-                              new Date(item.rental_start_date).getTime()) /
-                              (1000 * 60 * 60 * 24)
-                          )
-                        )
-                      : 1;
-
-                  const itemTotal =
-                    item.products.rental_price_per_day * days * item.quantity;
+                  const days = calculateRentalDays(
+                    item.rental_start_date,
+                    item.rental_end_date,
+                  );
+                  const itemTotal = calculateLineItemTotal(
+                    item.products.rental_price_per_day,
+                    item.quantity,
+                    item.rental_start_date,
+                    item.rental_end_date,
+                  );
 
                   return (
                     <div
@@ -123,11 +117,13 @@ export function CartSheet() {
                           </p>
                           {item.rental_start_date && item.rental_end_date && (
                             <p className="text-xs text-muted-foreground">
-                              {new Date(item.rental_start_date).toLocaleDateString()}{' '}
-                              - {new Date(item.rental_end_date).toLocaleDateString()}
+                              {formatRentalDate(item.rental_start_date)} -{' '}
+                              {formatRentalDate(item.rental_end_date)}
                             </p>
                           )}
-                          <p className="font-semibold">${itemTotal}</p>
+                          <p className="font-semibold">
+                            ${itemTotal.toFixed(2)}
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -138,13 +134,13 @@ export function CartSheet() {
 
             <div className="border-t pt-4 space-y-4">
               <div className="flex justify-between items-center text-lg font-bold">
-                <span>Total</span>
+                <span>Subtotal</span>
                 <span>${totalPrice.toFixed(2)}</span>
               </div>
 
               <Link href="/cart" onClick={closeCart}>
                 <Button className="w-full" size="lg">
-                  View Cart & Checkout
+                  View Cart &amp; Checkout
                 </Button>
               </Link>
             </div>

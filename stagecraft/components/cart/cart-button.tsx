@@ -1,13 +1,20 @@
 'use client';
 
+import { useEffect } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCartStore } from '@/lib/store/cart-store';
 
 export function CartButton() {
-  const { toggleCart, getItemCount } = useCartStore();
+  const { toggleCart, getItemCount, hasHydrated, refreshCart } = useCartStore();
   const itemCount = getItemCount();
+
+  useEffect(() => {
+    if (!hasHydrated) {
+      void refreshCart();
+    }
+  }, [hasHydrated, refreshCart]);
 
   return (
     <Button
@@ -15,6 +22,7 @@ export function CartButton() {
       size="icon"
       className="relative"
       onClick={toggleCart}
+      aria-label="Open shopping cart"
     >
       <ShoppingCart className="h-5 w-5" />
       {itemCount > 0 && (
