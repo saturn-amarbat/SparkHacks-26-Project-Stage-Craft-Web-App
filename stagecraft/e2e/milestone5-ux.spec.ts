@@ -103,16 +103,52 @@ test.describe('Milestone 5 UX/UI & responsive guarantees', () => {
 
   test('site footer renders honest demo disclosure and confident product copy', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.goto('/');
     await expect(page).toHaveTitle(/StageCraft — Theatrical Costumes/i);
+    await expect(page.getByText('Theater · Film · Live Production')).toBeVisible();
+    await expect(
+      page.getByText(
+        /Describe your scene, period, or technical cue—check availability and request a reservation in minutes\./i,
+      ),
+    ).toBeVisible();
     await expect(
       page.locator('footer').getByText(
         /Demo catalog — reservation requests are saved for demonstration without billing or physical fulfillment\./i,
       ),
     ).toBeVisible();
+
+    if (testInfo.project.name === 'mobile') {
+      const mobileNav = page.getByRole('navigation', {
+        name: 'Mobile navigation',
+      });
+      await expect(mobileNav).toBeVisible();
+      await expect(
+        mobileNav.getByRole('link', { name: 'Marketplace' }),
+      ).toBeVisible();
+      await expect(mobileNav.getByRole('link', { name: 'Gigs' })).toBeVisible();
+      await expect(
+        mobileNav.getByRole('link', { name: 'AI Assistant' }),
+      ).toBeVisible();
+    }
+
     const bodyText = await page.locator('body').innerText();
     expect(bodyText.toLowerCase()).not.toContain('prototype marketplace');
     expect(bodyText.toLowerCase()).not.toContain('powered by google gemini');
+  });
+
+  test('demo auth keeps SSR header synced on /profile without Sign In flash', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    await page.getByRole('button', { name: /Try Demo Account/i }).click();
+    await expect(page).toHaveURL(/\/marketplace$/);
+
+    await page.goto('/profile');
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(
+      page.locator('header').getByRole('link', { name: 'Open profile' }),
+    ).toBeVisible();
+    await expect(page.locator('header').getByText('Sign In')).toHaveCount(0);
   });
 });

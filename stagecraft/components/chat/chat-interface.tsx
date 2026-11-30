@@ -357,24 +357,12 @@ export default function ChatInterface({
               <ChatMessage role={message.role} content={message.content} />
 
               {message.role === "assistant" &&
-                (message.searchMode ||
-                  hasProducts ||
-                  message.availabilityChecked) && (
+                (hasProducts || message.availabilityChecked) && (
                   <div className="flex flex-wrap items-center gap-1.5 pl-1">
-                    {message.searchMode && (
-                      <Badge
-                        variant="outline"
-                        className="text-[11px] font-normal text-muted-foreground"
-                      >
-                        {message.searchMode === "hybrid"
-                          ? "Hybrid Vector + FTS"
-                          : "Lexical Fallback"}
-                      </Badge>
-                    )}
                     {hasProducts && (
                       <Badge
                         variant="secondary"
-                        className="text-[11px] font-normal"
+                        className="text-[11px] font-normal tabular-nums"
                       >
                         {message.products!.length}{" "}
                         {message.products!.length === 1 ? "match" : "matches"}
@@ -382,10 +370,10 @@ export default function ChatInterface({
                     )}
                     {message.availabilityChecked && (
                       <Badge
-                        variant="secondary"
-                        className="text-[11px] font-normal text-emerald-700"
+                        variant="outline"
+                        className="text-[11px] font-normal bg-emerald-50 text-emerald-700 border-emerald-200/80"
                       >
-                        Availability Checked
+                        Availability checked
                       </Badge>
                     )}
                   </div>
@@ -423,7 +411,7 @@ export default function ChatInterface({
                   key={brief}
                   type="button"
                   onClick={() => void sendMessage(brief)}
-                  className="text-xs sm:text-sm rounded-full border border-border bg-card px-3.5 py-1.5 text-foreground hover:bg-secondary transition-colors text-left"
+                  className="sc-press text-xs sm:text-sm rounded-full border border-border bg-card px-3.5 py-1.5 text-foreground hover:bg-secondary text-left"
                 >
                   {brief}
                 </button>
@@ -443,7 +431,7 @@ export default function ChatInterface({
                 key={chip}
                 type="button"
                 onClick={() => void sendMessage(chip)}
-                className="text-xs rounded-full border border-border bg-secondary/50 px-3 py-1 text-foreground hover:bg-secondary transition-colors"
+                className="sc-press text-xs rounded-full border border-border bg-secondary/50 px-3 py-1 text-foreground hover:bg-secondary"
               >
                 {chip}
               </button>
@@ -463,7 +451,7 @@ export default function ChatInterface({
             aria-label="Describe your production needs"
             disabled={isLoading}
             rows={1}
-            className="flex-1 min-h-10 max-h-32 resize-none bg-background"
+            className="flex-1 min-h-10 max-h-32 resize-none bg-background focus-visible:border-slate-400 focus-visible:ring-4 focus-visible:ring-slate-900/[0.06]"
           />
           <Button
             type="button"

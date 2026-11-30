@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 const FOOTER_LINKS = [
   { href: '/marketplace', label: 'Marketplace' },
-  { href: '/gigs', label: 'Gigs & Casting' },
+  { href: '/gigs', label: 'Gigs' },
   { href: '/chat', label: 'AI Assistant' },
   { href: '/profile', label: 'Profile' },
 ];

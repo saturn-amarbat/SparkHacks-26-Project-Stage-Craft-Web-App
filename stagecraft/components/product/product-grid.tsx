@@ -50,10 +50,16 @@ export function ProductGrid({
               <Button variant="outline">Clear filters</Button>
             </Link>
           )}
-          <Link href={chatHref}>
+          <Link href={chatHref} className="group">
             <Button className="gap-2">
               <Sparkles className="h-4 w-4" />
-              Search by scene mood in AI Assistant →
+              <span>Search by scene mood in AI Assistant</span>
+              <span
+                aria-hidden="true"
+                className="inline-block transition-transform duration-150 group-hover:translate-x-0.5"
+              >
+                →
+              </span>
             </Button>
           </Link>
         </div>

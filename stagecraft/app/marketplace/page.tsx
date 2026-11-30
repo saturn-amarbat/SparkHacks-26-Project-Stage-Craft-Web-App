@@ -32,13 +32,13 @@ export default async function MarketplacePage({
     totalCatalogCount > 0 ? totalCatalogCount : rows.length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pt-24">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="mb-6">
         <h1 className="text-3xl sm:text-4xl font-bold font-heading mb-1.5">
           Marketplace
         </h1>
         <p className="text-muted-foreground">
-          Costumes, props, and stage equipment ready for production scheduling.
+          Browse theatrical costumes, props, and stage equipment.
         </p>
       </div>
 

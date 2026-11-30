@@ -218,11 +218,11 @@ export function CartPageContent({ items: initialItems }: CartPageContentProps) {
                   )}
 
                   <div className="flex justify-between items-center pt-2">
-                    <span className="text-sm text-muted-foreground">
-                      ${item.products.rental_price_per_day}/day × {days}{' '}
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      ${item.products.rental_price_per_day} / day × {days}{' '}
                       {days === 1 ? 'day' : 'days'} × {item.quantity}
                     </span>
-                    <span className="font-semibold text-lg">
+                    <span className="font-semibold text-lg tabular-nums">
                       ${itemTotal.toFixed(2)}
                     </span>
                   </div>

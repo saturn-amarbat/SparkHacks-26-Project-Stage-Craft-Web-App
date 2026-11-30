@@ -19,7 +19,7 @@ export default async function CheckoutSuccessPage({
 
   if (!reservation) {
     return (
-      <main className="container mx-auto px-4 pb-16 pt-24 max-w-2xl">
+      <main className="container mx-auto px-4 py-8 pb-16 max-w-2xl">
         <div className="border rounded-2xl p-8 text-center space-y-4">
           <h1 className="text-3xl font-bold">Reservation Not Found</h1>
           <p className="text-muted-foreground">
@@ -49,7 +49,7 @@ export default async function CheckoutSuccessPage({
   const estimatedTax = roundCurrency(Math.max(0, totalAmount - subtotal));
 
   return (
-    <main className="container mx-auto px-4 pb-16 pt-24 max-w-3xl">
+    <main className="container mx-auto px-4 py-8 pb-16 max-w-3xl">
       <div className="border rounded-2xl p-6 md:p-8 space-y-6 bg-card">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b pb-6">
           <div className="flex items-start gap-3">

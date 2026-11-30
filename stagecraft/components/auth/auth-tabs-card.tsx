@@ -27,13 +27,13 @@ export function AuthTabsCard({
   redirectTo,
 }: AuthTabsCardProps) {
   return (
-    <div className="min-h-screen bg-background px-4 py-12 pt-24">
+    <div className="bg-background px-4 py-10">
       <div className="mx-auto w-full max-w-md space-y-6">
         <Link
           href="/marketplace"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
           Back to Marketplace
         </Link>
 

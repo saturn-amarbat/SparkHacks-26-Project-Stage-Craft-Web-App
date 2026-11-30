@@ -12,13 +12,13 @@ export default async function Home() {
   const featured = (featuredProducts || []).slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden pt-16">
+    <div className="bg-background text-foreground overflow-x-hidden">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-24 space-y-20">
         {/* Hero Section */}
         <FadeIn className="text-center space-y-6 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border bg-secondary/70 text-foreground text-xs sm:text-sm font-medium">
             <span className="h-2 w-2 rounded-full bg-violet-700" />
-            Theatrical Costumes, Props &amp; Stage Equipment
+            Theater · Film · Live Production
           </div>
 
           <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.08] font-heading text-foreground">
@@ -28,9 +28,8 @@ export default async function Home() {
           </h1>
 
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Costumes, props, and stage equipment for theater and film. Search
-            by scene, period, or item—check dates and submit a reservation
-            request in minutes.
+            Describe your scene, period, or technical cue—check availability and
+            request a reservation in minutes.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
@@ -77,9 +76,15 @@ export default async function Home() {
                   </span>
                   <Link
                     href="/chat"
-                    className="font-medium text-foreground hover:underline underline-offset-2"
+                    className="group inline-flex items-center gap-1 font-medium text-foreground hover:underline underline-offset-2"
                   >
-                    Try in Assistant →
+                    <span>Try in Assistant</span>
+                    <span
+                      aria-hidden="true"
+                      className="inline-block transition-transform duration-150 group-hover:translate-x-0.5"
+                    >
+                      →
+                    </span>
                   </Link>
                 </div>
                 <p className="font-mono text-sm text-foreground bg-background border border-border rounded-lg px-3.5 py-2.5">
@@ -114,9 +119,10 @@ export default async function Home() {
               </div>
               <Link
                 href="/marketplace"
-                className="inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors"
+                className="group inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors"
               >
-                Explore catalog <ArrowRight className="w-4 h-4 ml-1" />
+                Explore catalog{' '}
+                <ArrowRight className="w-4 h-4 ml-1 transition-transform duration-150 group-hover:translate-x-0.5" />
               </Link>
             </div>
           </StaggerItem>
@@ -127,9 +133,7 @@ export default async function Home() {
                 <div className="w-10 h-10 rounded-xl bg-secondary border border-border flex items-center justify-center">
                   <Sparkles className="w-5 h-5 text-violet-700" />
                 </div>
-                <h3 className="text-xl font-bold font-heading">
-                  Gigs &amp; Casting
-                </h3>
+                <h3 className="text-xl font-bold font-heading">Gigs</h3>
                 <p className="text-muted-foreground text-sm leading-relaxed">
                   Browse open theater roles, fight choreography calls, and
                   production crew opportunities.
@@ -137,9 +141,10 @@ export default async function Home() {
               </div>
               <Link
                 href="/gigs"
-                className="inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors"
+                className="group inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors"
               >
-                View gigs <ArrowRight className="w-4 h-4 ml-1" />
+                View gigs{' '}
+                <ArrowRight className="w-4 h-4 ml-1 transition-transform duration-150 group-hover:translate-x-0.5" />
               </Link>
             </div>
           </StaggerItem>
@@ -159,9 +164,10 @@ export default async function Home() {
               </div>
               <Link
                 href="/marketplace"
-                className="inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors shrink-0"
+                className="group inline-flex items-center text-sm font-medium text-foreground hover:text-violet-700 transition-colors shrink-0"
               >
-                View full catalog <ArrowRight className="w-4 h-4 ml-1" />
+                View full catalog{' '}
+                <ArrowRight className="w-4 h-4 ml-1 transition-transform duration-150 group-hover:translate-x-0.5" />
               </Link>
             </div>
 
