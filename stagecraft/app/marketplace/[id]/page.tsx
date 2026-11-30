@@ -17,7 +17,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pt-24">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <ProductDetail product={product} />
     </div>
   );

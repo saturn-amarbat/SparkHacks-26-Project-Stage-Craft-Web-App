@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { getHeaderAuthStatus } from "@/app/actions/auth";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { CartSheet } from "@/components/cart/cart-sheet";
 import { Toaster } from "sonner";
 import { SmoothScroll } from "@/components/ui/smooth-scroll";
+import { isDemoFixturesEnabled } from "@/lib/demo/config";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff2",
@@ -37,11 +39,14 @@ export const metadata: Metadata = {
     "Costumes, props, and stage equipment for theater and film. Search by scene, period, or item—check dates and submit a reservation request in minutes.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const initialUser = await getHeaderAuthStatus();
+  const demoFixturesEnabled = isDemoFixturesEnabled();
+
   return (
     <html lang="en">
       <body
@@ -49,7 +54,10 @@ export default function RootLayout({
       >
         <SmoothScroll>
           <div className="min-h-screen flex flex-col">
-            <Header />
+            <Header
+              initialUser={initialUser}
+              demoFixturesEnabled={demoFixturesEnabled}
+            />
             <div className="flex-1">{children}</div>
             <Footer />
           </div>

@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
 import {
@@ -82,6 +83,7 @@ export async function signInAsDemoUser(): Promise<{
       path: '/',
       maxAge: 60 * 60 * 4,
     });
+    revalidatePath('/', 'layout');
     return { success: true, mode: 'fixtures' };
   }
 
@@ -106,6 +108,7 @@ export async function signInAsDemoUser(): Promise<{
       return { success: false, error: error.message };
     }
 
+    revalidatePath('/', 'layout');
     return { success: true, mode: 'supabase' };
   } catch (error) {
     console.error('Demo sign-in error:', error);
@@ -117,6 +120,7 @@ export async function signOutCurrentUser(): Promise<{ success: boolean }> {
   if (isDemoFixturesEnabled()) {
     const cookieStore = await cookies();
     cookieStore.delete(DEMO_SESSION_COOKIE);
+    revalidatePath('/', 'layout');
     return { success: true };
   }
 
@@ -126,5 +130,6 @@ export async function signOutCurrentUser(): Promise<{ success: boolean }> {
   } catch (error) {
     console.error('Sign out error:', error);
   }
+  revalidatePath('/', 'layout');
   return { success: true };
 }

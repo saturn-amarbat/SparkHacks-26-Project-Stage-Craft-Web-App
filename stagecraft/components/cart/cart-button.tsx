@@ -20,15 +20,15 @@ export function CartButton() {
     <Button
       variant="outline"
       size="icon"
-      className="relative"
+      className="relative h-8 w-8 sm:h-9 sm:w-9 rounded-full border-slate-200/80 bg-white/90 hover:bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)]"
       onClick={toggleCart}
       aria-label="Open shopping cart"
     >
-      <ShoppingCart className="h-5 w-5" />
+      <ShoppingCart className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-slate-800" />
       {itemCount > 0 && (
         <Badge
           variant="destructive"
-          className="absolute -top-2 -right-2 h-5 w-5 flex items-center justify-center p-0 text-xs"
+          className="absolute -top-1.5 -right-1.5 h-4.5 min-w-4.5 flex items-center justify-center px-1 text-[10px]"
         >
           {itemCount}
         </Badge>

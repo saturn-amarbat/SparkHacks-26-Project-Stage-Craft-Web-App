@@ -12,7 +12,7 @@ export default async function Home() {
   const featured = (featuredProducts || []).slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden pt-16">
+    <div className="bg-background text-foreground overflow-x-hidden">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-24 space-y-20">
         {/* Hero Section */}
         <FadeIn className="text-center space-y-6 max-w-3xl mx-auto">

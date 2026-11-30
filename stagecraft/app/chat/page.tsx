@@ -48,7 +48,7 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
   const demoFixtures = isDemoFixturesEnabled();
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[calc(100vh-1rem)] pt-20 pb-4">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[calc(100dvh-6rem)] sm:h-[calc(100dvh-4rem)] py-4">
       <div className="h-full flex flex-col rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between gap-4 bg-background">
           <div>
