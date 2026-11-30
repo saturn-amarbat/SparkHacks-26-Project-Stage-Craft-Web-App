@@ -411,7 +411,7 @@ export default function ChatInterface({
                   key={brief}
                   type="button"
                   onClick={() => void sendMessage(brief)}
-                  className="text-xs sm:text-sm rounded-full border border-border bg-card px-3.5 py-1.5 text-foreground hover:bg-secondary transition-colors text-left"
+                  className="sc-press text-xs sm:text-sm rounded-full border border-border bg-card px-3.5 py-1.5 text-foreground hover:bg-secondary text-left"
                 >
                   {brief}
                 </button>
@@ -431,7 +431,7 @@ export default function ChatInterface({
                 key={chip}
                 type="button"
                 onClick={() => void sendMessage(chip)}
-                className="text-xs rounded-full border border-border bg-secondary/50 px-3 py-1 text-foreground hover:bg-secondary transition-colors"
+                className="sc-press text-xs rounded-full border border-border bg-secondary/50 px-3 py-1 text-foreground hover:bg-secondary"
               >
                 {chip}
               </button>
@@ -451,7 +451,7 @@ export default function ChatInterface({
             aria-label="Describe your production needs"
             disabled={isLoading}
             rows={1}
-            className="flex-1 min-h-10 max-h-32 resize-none bg-background"
+            className="flex-1 min-h-10 max-h-32 resize-none bg-background focus-visible:border-slate-400 focus-visible:ring-4 focus-visible:ring-slate-900/[0.06]"
           />
           <Button
             type="button"

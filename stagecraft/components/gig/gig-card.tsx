@@ -63,7 +63,7 @@ export function GigCard({ gig }: GigProps) {
   };
 
   return (
-    <Card className="flex flex-col h-full border border-border bg-card hover:shadow-md hover:border-foreground/25 transition-all duration-200">
+    <Card className="sc-card-lift flex flex-col h-full border border-border bg-card hover:shadow-md hover:border-foreground/25">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center gap-2 mb-2.5">
           <Badge variant="secondary" className="font-medium">
@@ -134,7 +134,7 @@ export function GigCard({ gig }: GigProps) {
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button size="sm" className="w-full font-medium">
-              View Details &amp; Inquire
+              Details
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[520px]">

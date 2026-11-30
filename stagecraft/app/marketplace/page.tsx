@@ -38,7 +38,7 @@ export default async function MarketplacePage({
           Marketplace
         </h1>
         <p className="text-muted-foreground">
-          Costumes, props, and stage equipment ready for production scheduling.
+          Browse theatrical costumes, props, and stage equipment.
         </p>
       </div>
 

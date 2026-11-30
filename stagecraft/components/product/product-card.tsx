@@ -21,7 +21,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <Link href={`/marketplace/${product.id}`} className="group block h-full">
-      <article className="relative h-full flex flex-col bg-card rounded-2xl overflow-hidden border border-border transition-all duration-200 hover:shadow-md hover:border-foreground/25">
+      <article className="sc-card-lift relative h-full flex flex-col bg-card rounded-2xl overflow-hidden border border-border hover:shadow-md hover:border-foreground/25">
         {/* Image Container */}
         <div className="relative aspect-[4/3] overflow-hidden bg-muted border-b border-border/60">
           <Image
@@ -29,7 +29,7 @@ export function ProductCard({ product }: ProductCardProps) {
             alt={product.name}
             fill
             className={cn(
-              'object-cover transition-transform duration-300 group-hover:scale-[1.03]',
+              'object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]',
               isCostume ? 'object-top' : 'object-center',
             )}
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
@@ -55,8 +55,10 @@ export function ProductCard({ product }: ProductCardProps) {
             </Badge>
             <span
               className={cn(
-                'text-[11px] font-medium',
-                product.available ? 'text-emerald-700' : 'text-muted-foreground',
+                'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                product.available
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                  : 'bg-secondary text-muted-foreground border-border',
               )}
             >
               {product.available ? 'Available' : 'Reserved'}
@@ -73,14 +75,20 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
 
           <div className="flex items-baseline justify-between pt-3.5 border-t border-border">
-            <p className="text-lg font-bold tracking-tight text-foreground">
+            <p className="text-lg font-bold tracking-tight text-foreground tabular-nums">
               ${product.rental_price_per_day}
               <span className="text-xs font-normal text-muted-foreground ml-1">
                 / day
               </span>
             </p>
-            <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-              View →
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+              View{' '}
+              <span
+                aria-hidden="true"
+                className="inline-block transition-transform duration-150 group-hover:translate-x-0.5"
+              >
+                →
+              </span>
             </span>
           </div>
         </div>

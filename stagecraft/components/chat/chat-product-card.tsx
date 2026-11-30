@@ -53,7 +53,7 @@ export function ChatProductCard({ product }: ChatProductCardProps) {
   };
 
   return (
-    <div className="group flex gap-3 bg-card border border-border rounded-xl p-3 w-full shadow-xs hover:border-foreground/25 hover:shadow-sm transition-all duration-200">
+    <div className="sc-card-lift group flex gap-3 bg-card border border-border rounded-xl p-3 w-full shadow-xs hover:border-foreground/25 hover:shadow-sm">
       {product.image_url && (
         <Link
           href={detailHref}

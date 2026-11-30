@@ -109,6 +109,10 @@ test('StageCraft core journey: home, marketplace filters, demo auth, AI search-t
   await page.getByRole('link', { name: 'View in Rental History' }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(
+    page.locator('header').getByRole('link', { name: 'Open profile' }),
+  ).toBeVisible();
+  await expect(page.locator('header').getByText('Sign In')).toHaveCount(0);
+  await expect(
     page.getByRole('heading', { name: /Rental & Reservation History/i }),
   ).toBeVisible();
   await expect(page.getByText(expectedProductName)).toBeVisible();
@@ -117,9 +121,9 @@ test('StageCraft core journey: home, marketplace filters, demo auth, AI search-t
 
   // 5. Gigs page inquiry modal (zero dead clicks)
   await page.goto('/gigs');
-  await expect(page.getByRole('heading', { name: 'Gigs' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gigs', exact: true })).toBeVisible();
   await page
-    .getByRole('button', { name: /View Details & Inquire/i })
+    .getByRole('button', { name: 'Details', exact: true })
     .first()
     .click();
   await page.getByLabel('Your Name').fill('Taylor Stagehand');

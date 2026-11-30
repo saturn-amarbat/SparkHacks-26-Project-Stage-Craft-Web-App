@@ -163,9 +163,15 @@ async function seedGigs() {
     let successCount = 0;
     let errorCount = 0;
 
-    for (const gig of gigs) {
+    for (let idx = 0; idx < gigs.length; idx++) {
+      const gig = gigs[idx];
       try {
         console.log(`Processing: ${gig.title}...`);
+
+        // Stagger recent created_at offsets so seeded listings display realistic freshness
+        const createdAt = new Date(
+          Date.now() - (idx + 1) * 18 * 60 * 60 * 1000,
+        ).toISOString();
 
         // Insert gig into database
         const { error } = await supabase
@@ -173,6 +179,7 @@ async function seedGigs() {
           .insert({
             ...gig,
             posted_by: DEMO_POSTER_ID,
+            created_at: createdAt,
           })
           .select()
           .single();

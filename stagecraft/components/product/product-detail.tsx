@@ -188,9 +188,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
     <div className="space-y-6">
       <Link
         href="/marketplace"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        className="group inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
         Back to Marketplace
       </Link>
 
@@ -218,8 +218,13 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 {product.category}
               </Badge>
               <Badge
-                variant={product.available ? 'default' : 'outline'}
-                className="px-3 py-1 text-xs"
+                variant="outline"
+                className={cn(
+                  'px-3 py-1 text-xs font-medium',
+                  product.available
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                    : 'bg-secondary text-muted-foreground border-border',
+                )}
               >
                 {product.available ? 'Available' : 'Unavailable'}
               </Badge>
@@ -253,13 +258,13 @@ export function ProductDetail({ product }: ProductDetailProps) {
           <div className="rounded-2xl border border-border bg-card p-6 space-y-5 shadow-xs">
             <div className="flex items-baseline justify-between pb-4 border-b border-border">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+                <span className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground tabular-nums">
                   ${product.rental_price_per_day}
                 </span>
                 <span className="text-sm text-muted-foreground">/ day</span>
               </div>
               <span className="text-xs text-muted-foreground">
-                Inclusive UTC rental billing
+                Per calendar day · No hidden fees
               </span>
             </div>
 
@@ -301,11 +306,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 {hasValidRange && (
                   <div className="rounded-xl border border-border bg-secondary/50 p-4 space-y-2">
                     <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">
+                      <span className="text-muted-foreground tabular-nums">
                         ${product.rental_price_per_day} × {rentalDays}{' '}
                         {rentalDays === 1 ? 'day' : 'days'}
                       </span>
-                      <span className="text-xl font-bold text-foreground">
+                      <span className="text-xl font-bold text-foreground tabular-nums">
                         ${estimatedTotal.toFixed(2)}
                       </span>
                     </div>

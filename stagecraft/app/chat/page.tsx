@@ -56,8 +56,7 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
               AI Assistant
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground">
-              Describe your scene, check rental availability, and add matching
-              items to your cart.
+              Search by scene, character, or cue
             </p>
           </div>
           {demoFixtures && (

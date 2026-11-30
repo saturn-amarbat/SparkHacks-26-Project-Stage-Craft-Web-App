@@ -60,7 +60,7 @@ export function RentalHistory({ rentals }: RentalHistoryProps) {
         <TableHeader>
           <TableRow>
             <TableHead>Item</TableHead>
-            <TableHead>Dates (UTC)</TableHead>
+            <TableHead>Rental Dates</TableHead>
             <TableHead>Total</TableHead>
             <TableHead>Status</TableHead>
           </TableRow>
@@ -112,7 +112,7 @@ export function RentalHistory({ rentals }: RentalHistoryProps) {
                   {formatRentalDate(rental.start_date)} –{' '}
                   {formatRentalDate(rental.end_date)}
                 </TableCell>
-                <TableCell className="font-medium whitespace-nowrap">
+                <TableCell className="font-medium whitespace-nowrap tabular-nums">
                   ${Number(rental.total_price).toFixed(2)}
                 </TableCell>
                 <TableCell>

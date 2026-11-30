@@ -103,7 +103,7 @@ export function MarketplaceFilters({
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
               placeholder="Search costumes, props, eras, or gear..."
-              className="pl-9 pr-14"
+              className="pl-9 pr-14 focus-visible:border-slate-400 focus-visible:ring-4 focus-visible:ring-slate-900/[0.06]"
               aria-label="Search marketplace items"
             />
             {queryInput ? (
@@ -152,7 +152,7 @@ export function MarketplaceFilters({
               handleSortChange(e.target.value as MarketplaceSort)
             }
             aria-label="Sort marketplace items"
-            className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs focus-visible:outline-none focus-visible:border-slate-400 focus-visible:ring-4 focus-visible:ring-slate-900/[0.06]"
           >
             {MARKETPLACE_SORTS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -181,7 +181,7 @@ export function MarketplaceFilters({
               <Link key={label} href={href}>
                 <Badge
                   variant={isActive ? 'default' : 'outline'}
-                  className="cursor-pointer px-3 py-1 transition-colors hover:bg-primary hover:text-primary-foreground"
+                  className="sc-press cursor-pointer px-3 py-1 hover:bg-primary hover:text-primary-foreground"
                 >
                   {label}
                 </Badge>
@@ -204,7 +204,7 @@ export function MarketplaceFilters({
           >
             <Badge
               variant={!activeEra ? 'secondary' : 'outline'}
-              className="cursor-pointer px-3 py-1 transition-colors hover:bg-secondary"
+              className="sc-press cursor-pointer px-3 py-1 hover:bg-secondary"
             >
               All Eras
             </Badge>
@@ -221,7 +221,7 @@ export function MarketplaceFilters({
               <Link key={key} href={href}>
                 <Badge
                   variant={isActive ? 'default' : 'outline'}
-                  className="cursor-pointer px-3 py-1 transition-colors hover:bg-primary hover:text-primary-foreground"
+                  className="sc-press cursor-pointer px-3 py-1 hover:bg-primary hover:text-primary-foreground"
                 >
                   {label}
                 </Badge>
