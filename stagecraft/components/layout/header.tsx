@@ -10,6 +10,7 @@ import {
   getHeaderAuthStatus,
   type HeaderAuthStatus,
 } from '@/app/actions/auth';
+import { StageCraftLogo } from '@/components/brand/stagecraft-logo';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 
@@ -94,9 +95,10 @@ export function Header({ initialUser, demoFixturesEnabled }: HeaderProps) {
         <div className="h-12 sm:h-14 flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="hover:opacity-80 transition-opacity shrink-0"
+            className="group inline-flex items-center gap-2 hover:opacity-85 transition-opacity shrink-0"
           >
-            <span className="text-xl sm:text-2xl font-bold tracking-tight font-heading text-slate-950">
+            <StageCraftLogo size="md" className="translate-y-[0.5px]" />
+            <span className="text-xl sm:text-2xl font-bold tracking-tight font-heading text-slate-950 leading-none">
               StageCraft
             </span>
           </Link>

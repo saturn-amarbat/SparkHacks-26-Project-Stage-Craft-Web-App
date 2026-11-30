@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { StageCraftLogo } from '@/components/brand/stagecraft-logo';
 
 const FOOTER_LINKS = [
   { href: '/marketplace', label: 'Marketplace' },
@@ -11,10 +12,19 @@ export function Footer() {
   return (
     <footer className="border-t border-border bg-card/40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground">
-        <p className="leading-relaxed">
-          Demo catalog — reservation requests are saved for demonstration
-          without billing or physical fulfillment.
-        </p>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+          <Link
+            href="/"
+            className="group inline-flex items-center gap-1.5 font-heading font-semibold text-sm text-foreground shrink-0"
+          >
+            <StageCraftLogo size="sm" className="opacity-85" />
+            <span>StageCraft</span>
+          </Link>
+          <p className="leading-relaxed">
+            Demo catalog — reservation requests are saved for demonstration
+            without billing or physical fulfillment.
+          </p>
+        </div>
 
         <nav
           aria-label="Footer navigation"
