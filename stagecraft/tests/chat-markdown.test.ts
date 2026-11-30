@@ -1,9 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSimpleMarkdown } from '../components/chat/chat-message';
+import {
+  parseSimpleMarkdown,
+  sanitizeAssistantText,
+} from '../components/chat/chat-message';
 
-test('parseSimpleMarkdown parses paragraphs, unordered lists, and ordered lists', () => {
+test('parseSimpleMarkdown parses headings, paragraphs, unordered lists, and ordered lists', () => {
   const input = [
+    '### Scene Recommendations',
+    '',
     'For a **1920s noir Hamlet**, try these pieces:',
     '',
     '- 1920s Black Tuxedo ($45/day)',
@@ -18,6 +23,11 @@ test('parseSimpleMarkdown parses paragraphs, unordered lists, and ordered lists'
 
   const blocks = parseSimpleMarkdown(input);
   assert.deepEqual(blocks, [
+    {
+      type: 'heading',
+      level: 3,
+      text: 'Scene Recommendations',
+    },
     {
       type: 'paragraph',
       text: 'For a **1920s noir Hamlet**, try these pieces:',
@@ -46,4 +56,13 @@ test('parseSimpleMarkdown parses paragraphs, unordered lists, and ordered lists'
 
 test('parseSimpleMarkdown ignores blank lines and returns empty array for whitespace', () => {
   assert.deepEqual(parseSimpleMarkdown('   \n\n  \r\n '), []);
+});
+
+test('sanitizeAssistantText strips markdown links, raw UUID parentheticals, and inline backticks', () => {
+  const dirty =
+    'Try [1920s Black Tuxedo](https://stagecraft.com/products/123) (`9f7732e3-fa29-4659-999b-8a9bb205514c`) — see `Costume` options.';
+  assert.equal(
+    sanitizeAssistantText(dirty),
+    'Try 1920s Black Tuxedo — see Costume options.',
+  );
 });

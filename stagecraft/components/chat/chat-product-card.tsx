@@ -53,7 +53,7 @@ export function ChatProductCard({ product }: ChatProductCardProps) {
   };
 
   return (
-    <div className="flex gap-3 bg-card border border-border rounded-xl p-3 w-full max-w-sm shadow-xs hover:border-foreground/25 transition-colors">
+    <div className="group flex gap-3 bg-card border border-border rounded-xl p-3 w-full shadow-xs hover:border-foreground/25 hover:shadow-sm transition-all duration-200">
       {product.image_url && (
         <Link
           href={detailHref}
@@ -64,7 +64,7 @@ export function ChatProductCard({ product }: ChatProductCardProps) {
             alt={product.name}
             fill
             className={cn(
-              "object-cover",
+              "object-cover transition-transform duration-200 group-hover:scale-[1.03]",
               isCostume ? "object-top" : "object-center",
             )}
             sizes="80px"
@@ -72,22 +72,24 @@ export function ChatProductCard({ product }: ChatProductCardProps) {
         </Link>
       )}
       <div className="flex flex-col flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <Link
-            href={detailHref}
-            className="font-medium text-sm leading-tight truncate hover:underline underline-offset-2 text-foreground"
-          >
-            <h4>{product.name}</h4>
-          </Link>
-          {product.category && (
+        {product.category && (
+          <div className="mb-1">
             <Badge
               variant="secondary"
-              className="text-[10px] flex-shrink-0 font-medium"
+              className="text-[10px] px-1.5 py-0 font-medium"
             >
               {product.category}
             </Badge>
-          )}
-        </div>
+          </div>
+        )}
+        <Link
+          href={detailHref}
+          className="block min-w-0 hover:underline underline-offset-2 text-foreground"
+        >
+          <h4 className="font-medium text-sm leading-snug line-clamp-2 break-words">
+            {product.name}
+          </h4>
+        </Link>
         {product.description && (
           <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
             {product.description}
@@ -95,10 +97,11 @@ export function ChatProductCard({ product }: ChatProductCardProps) {
         )}
         <div className="flex items-center justify-between mt-auto pt-2 gap-2">
           {product.rental_price_per_day != null && (
-            <span className="text-sm font-semibold text-foreground">
+            <span className="text-sm font-semibold text-foreground tabular-nums">
               ${product.rental_price_per_day}
               <span className="text-xs font-normal text-muted-foreground">
-                /day
+                {" "}
+                / day
               </span>
             </span>
           )}

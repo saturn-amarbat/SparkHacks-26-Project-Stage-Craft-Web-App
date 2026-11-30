@@ -2,9 +2,23 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 export type MarkdownBlock =
+  | { type: 'heading'; level: 1 | 2 | 3; text: string }
   | { type: 'paragraph'; text: string }
   | { type: 'unordered_list'; items: string[] }
   | { type: 'ordered_list'; items: string[] };
+
+const UUID_PAREN_REGEX =
+  /\s*\(\s*`?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`?\s*\)/gi;
+const MARKDOWN_LINK_REGEX = /\[([^\]]+)\]\(\s*(?:https?:\/\/|\/)[^)\s]+\s*\)/gi;
+const BARE_URL_PAREN_REGEX = /\(\s*https?:\/\/[^)\s]+\s*\)/gi;
+
+export function sanitizeAssistantText(text: string): string {
+  return text
+    .replace(MARKDOWN_LINK_REGEX, '$1')
+    .replace(UUID_PAREN_REGEX, '')
+    .replace(BARE_URL_PAREN_REGEX, '')
+    .replace(/`([^`]+)`/g, '$1');
+}
 
 export function parseSimpleMarkdown(content: string): MarkdownBlock[] {
   const lines = content.replace(/\r\n/g, '\n').split('\n');
@@ -34,6 +48,7 @@ export function parseSimpleMarkdown(content: string): MarkdownBlock[] {
 
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
+    const headingMatch = rawLine.match(/^\s*(#{1,3})\s+(.+)$/);
     const ulMatch = rawLine.match(/^\s*[-*•]\s+(.+)$/);
     const olMatch = rawLine.match(/^\s*\d+[.)]\s+(.+)$/);
 
@@ -41,6 +56,18 @@ export function parseSimpleMarkdown(content: string): MarkdownBlock[] {
       flushParagraph();
       flushUl();
       flushOl();
+      continue;
+    }
+
+    if (headingMatch) {
+      flushParagraph();
+      flushUl();
+      flushOl();
+      blocks.push({
+        type: 'heading',
+        level: Math.min(3, headingMatch[1].length) as 1 | 2 | 3,
+        text: headingMatch[2].trim(),
+      });
       continue;
     }
 
@@ -71,7 +98,8 @@ export function parseSimpleMarkdown(content: string): MarkdownBlock[] {
 }
 
 function renderInlineBold(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const cleaned = sanitizeAssistantText(text);
+  const parts = cleaned.split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
@@ -94,7 +122,7 @@ export function ChatMessage({ role, content }: ChatMessageProps) {
 
   if (isUser) {
     return (
-      <div className="flex w-full mb-3 justify-end">
+      <div className="flex w-full mb-3 justify-end sc-chat-enter">
         <div className="max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 bg-primary text-primary-foreground shadow-xs">
           <p className="text-sm whitespace-pre-wrap leading-relaxed">
             {content}
@@ -107,16 +135,30 @@ export function ChatMessage({ role, content }: ChatMessageProps) {
   const blocks = parseSimpleMarkdown(content);
 
   return (
-    <div className="flex w-full mb-3 justify-start">
+    <div className="flex w-full mb-3 justify-start sc-chat-enter">
       <div
         className={cn(
           'max-w-[92%] sm:max-w-[80%] rounded-2xl px-4 py-3 border border-border bg-card text-foreground space-y-2.5 text-sm leading-relaxed shadow-xs',
         )}
       >
         {blocks.length === 0 ? (
-          <p className="whitespace-pre-wrap">{content}</p>
+          <p className="whitespace-pre-wrap">{sanitizeAssistantText(content)}</p>
         ) : (
           blocks.map((block, index) => {
+            if (block.type === 'heading') {
+              return (
+                <p
+                  key={index}
+                  className={cn(
+                    'font-semibold text-foreground tracking-tight',
+                    block.level === 1 ? 'text-base' : 'text-sm',
+                    index > 0 && 'pt-1',
+                  )}
+                >
+                  {renderInlineBold(block.text)}
+                </p>
+              );
+            }
             if (block.type === 'unordered_list') {
               return (
                 <ul key={index} className="list-disc pl-5 space-y-1">
