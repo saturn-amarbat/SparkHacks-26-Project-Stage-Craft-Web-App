@@ -95,7 +95,7 @@ export function mapReservationRpcError(rpcError: {
 
   return {
     success: false,
-    error: message,
+    error: 'Unable to submit reservation request',
   };
 }
 
@@ -223,14 +223,20 @@ export async function getReservationByIdForUser(
     const { data, error } = await query.maybeSingle();
 
     if (error) {
-      return { data: null, error: error.message };
+      return { data: null, error: 'Unable to load reservation' };
     }
 
     if (!data) {
       return { data: null, error: 'Reservation not found.' };
     }
 
-    return { data: data as unknown as ReservationSummary };
+    return { data: {
+      ...data,
+      status: data.status ?? 'unknown',
+      order_items: data.order_items.map(item => ({
+        ...item, quantity: item.quantity ?? 1, is_rental: item.is_rental ?? false,
+      })),
+    } };
   } catch (error) {
     console.error('Error fetching reservation summary:', error);
     return { data: null, error: 'Failed to load reservation details.' };

@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { getUserProfile, getUserRentals } from '@/app/actions/profile';
+import { getUserRentals } from '@/app/actions/rentals';
+import { getUserProfile } from '@/app/actions/profile';
 import { ProfileHeader } from '@/components/profile/profile-header';
 import { RentalHistory } from '@/components/profile/rental-history';
 import { Button } from '@/components/ui/button';

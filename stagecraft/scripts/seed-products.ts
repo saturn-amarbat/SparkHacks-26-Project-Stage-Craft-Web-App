@@ -1,17 +1,18 @@
+import type { Database } from '../lib/supabase/database.types';
 import { randomBytes } from "node:crypto";
 import { config } from 'dotenv';
 import { resolve } from 'path';
 import { createClient } from '@supabase/supabase-js';
-import { generateEmbedding, createProductEmbeddingText } from '../lib/ai/embeddings';
+import { EmbeddingHttpError, generateEmbedding, createProductEmbeddingText } from '../lib/ai/embeddings';
 
 // Load environment variables from .env.local
 config({ path: resolve(__dirname, '../.env.local') });
 
 // Initialize Supabase client with service role key
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !key) throw new Error('Missing Supabase seed configuration');
+const supabase = createClient<Database>(url, key);
 
 interface ProductInput {
   name: string;
@@ -207,7 +208,7 @@ const products: Omit<ProductInput, 'owner_id'>[] = [
     tags: ['victorian', 'suit', 'gentleman', 'formal', 'period', 'menswear'],
     rental_price_per_day: 52.00,
     purchase_price: 395.00,
-    image_url: '/catalog/victorian-gentleman-suit.jpg',
+    image_url: '/catalog/victorian-charcoal-wool-suit.webp',
   },
 
   // PROPS - Essential theatrical items
@@ -488,9 +489,9 @@ async function generateDocumentEmbeddingWithRetry(
     try {
       return await generateEmbedding(text, { taskType: 'RETRIEVAL_DOCUMENT' });
     } catch (error) {
-      const isRateLimit =
-        error instanceof Error && error.message.includes('HTTP 429');
-      if (!isRateLimit || attempt === maxRetries) {
+      const isTransient =
+        error instanceof EmbeddingHttpError && error.kind === 'transient';
+      if (!isTransient || attempt === maxRetries) {
         throw error;
       }
       const delayMs = 1500 * Math.pow(2, attempt);
@@ -604,7 +605,7 @@ async function seedProducts() {
             embedding: embedding,
             available: true,
           })
-          .select()
+          .select('id')
           .single();
 
         if (error) {
@@ -632,7 +633,7 @@ async function seedProducts() {
     // Verify products in database
     const { count } = await supabase
       .from('products')
-      .select('*', { count: 'exact', head: true });
+      .select('id', { count: 'exact', head: true });
 
     console.log(`Total products in database: ${count}`);
 

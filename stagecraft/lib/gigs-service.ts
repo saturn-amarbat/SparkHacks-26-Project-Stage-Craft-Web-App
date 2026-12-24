@@ -1,3 +1,5 @@
+import 'server-only';
+import { ensureUserProfile } from '@/lib/ensure-user-profile';
 import { z } from 'zod';
 import type { AppSupabaseClient } from '@/lib/ai/tools';
 import { isValidIsoDate, isValidUuid } from '@/lib/validation';
@@ -98,36 +100,8 @@ export async function createGigForUser(
       return { success: false, error: validated.error };
     }
 
-    const { data: existingProfile, error: profileError } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (profileError) {
-      return { success: false, error: profileError.message };
-    }
-
-    if (!existingProfile) {
-      if (!user.email) {
-        return {
-          success: false,
-          error: 'User profile is missing an email address',
-        };
-      }
-      const { error: insertProfileError } = await supabase
-        .from('profiles')
-        .insert({
-          id: user.id,
-          email: user.email,
-          full_name: user.full_name || null,
-          avatar_url: user.avatar_url || null,
-        });
-
-      if (insertProfileError) {
-        return { success: false, error: insertProfileError.message };
-      }
-    }
+    const profileError = await ensureUserProfile(supabase, user);
+    if (profileError) return { success: false, error: profileError };
 
     const { error } = await supabase.from('gig_listings').insert({
       title: validated.data.title,
@@ -141,7 +115,7 @@ export async function createGigForUser(
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: 'Unable to post gig' };
     }
 
     return { success: true };

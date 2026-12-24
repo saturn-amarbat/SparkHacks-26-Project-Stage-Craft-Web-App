@@ -105,7 +105,7 @@ export async function signInAsDemoUser(): Promise<{
     });
 
     if (error) {
-      return { success: false, error: error.message };
+      return { success: false, error: 'Failed to sign in to demo account.' };
     }
 
     revalidatePath('/', 'layout');

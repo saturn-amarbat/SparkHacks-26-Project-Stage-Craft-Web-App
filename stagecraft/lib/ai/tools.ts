@@ -1,3 +1,6 @@
+import 'server-only';
+import { ensureUserProfile } from '@/lib/ensure-user-profile';
+import { MAX_CART_ITEM_QUANTITY } from "@/lib/cart-service";
 import { isValidUuid, rentalOverlapFilters } from "@/lib/validation";
 import { generateEmbedding } from "@/lib/ai/embeddings";
 import {
@@ -164,7 +167,7 @@ export async function checkProductAvailability(
         success: false,
         available: false,
         conflictCount: 0,
-        error: productError.message,
+        error: "Unable to check availability",
       };
     }
 
@@ -197,17 +200,11 @@ export async function checkProductAvailability(
 
     if (rpcError) {
       console.error("Error checking availability via RPC:", rpcError);
-      const rpcMissing =
-        rpcError.code === "PGRST202" ||
-        rpcError.code === "42883" ||
-        rpcError.message?.includes("check_product_availability");
       return {
         success: false,
         available: false,
         conflictCount: 0,
-        error: rpcMissing
-          ? "Database availability RPC (check_product_availability) is not configured."
-          : rpcError.message,
+        error: "Unable to check availability",
       };
     }
 
@@ -316,7 +313,7 @@ export async function createCartBundle(
       console.error("Error verifying products for cart bundle:", productsError);
       return {
         success: false,
-        error: productsError.message,
+        error: "Unable to update cart",
         itemsAdded: 0,
       };
     }
@@ -343,40 +340,8 @@ export async function createCartBundle(
       };
     }
 
-    const { data: existingProfile, error: profileError } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profileError) {
-      console.error("Error checking profile:", profileError);
-      return {
-        success: false,
-        error: profileError.message,
-        itemsAdded: 0,
-      };
-    }
-
-    if (!existingProfile) {
-      const { error: insertProfileError } = await supabase
-        .from("profiles")
-        .insert({
-          id: user.id,
-          email: user.email,
-          full_name: user.full_name || null,
-          avatar_url: user.avatar_url || null,
-        });
-
-      if (insertProfileError) {
-        console.error("Error creating profile:", insertProfileError);
-        return {
-          success: false,
-          error: insertProfileError.message,
-          itemsAdded: 0,
-        };
-      }
-    }
+    const profileError = await ensureUserProfile(supabase, user);
+    if (profileError) return { success: false, error: profileError, itemsAdded: 0 };
 
     const { data: existingItems, error: existingItemsError } = await supabase
       .from("cart_items")
@@ -388,7 +353,7 @@ export async function createCartBundle(
       console.error("Error fetching existing cart items:", existingItemsError);
       return {
         success: false,
-        error: existingItemsError.message,
+        error: "Unable to update cart",
         itemsAdded: 0,
       };
     }
@@ -405,7 +370,7 @@ export async function createCartBundle(
       ) {
         existingByProduct.set(item.product_id, {
           id: item.id,
-          quantity: item.quantity,
+          quantity: item.quantity ?? 1,
         });
       }
     }
@@ -422,6 +387,12 @@ export async function createCartBundle(
     for (const productId of validAvailableIds) {
       const existingItem = existingByProduct.get(productId);
       if (existingItem) {
+        if (existingItem.quantity >= MAX_CART_ITEM_QUANTITY) {
+          return {
+            success: false, itemsAdded: 0,
+            error: `Maximum quantity of ${MAX_CART_ITEM_QUANTITY} reached for this item`,
+          };
+        }
         itemsToUpdate.push({
           id: existingItem.id,
           quantity: existingItem.quantity + 1,
@@ -448,7 +419,7 @@ export async function createCartBundle(
         console.error("Error inserting cart items:", insertError);
         return {
           success: false,
-          error: insertError.message,
+          error: "Unable to update cart",
           itemsAdded: 0,
         };
       }
@@ -471,7 +442,7 @@ export async function createCartBundle(
         console.error("Error updating cart item:", updateError);
         return {
           success: false,
-          error: updateError.message,
+          error: "Unable to update cart",
           itemsAdded: itemsToInsert.length,
         };
       }

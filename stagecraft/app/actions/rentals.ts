@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   DEMO_SESSION_COOKIE,
   fixtureCheckAvailability,
+  fixtureCreateRental,
   fixtureGetUserRentals,
   isDemoFixturesEnabled,
 } from "@/lib/demo/fixtures";
@@ -47,6 +48,12 @@ export async function createRental(
   startDate: string,
   endDate: string,
 ) {
+  if (isDemoFixturesEnabled()) {
+    if ((await cookies()).get(DEMO_SESSION_COOKIE)?.value !== "1") {
+      return { success: false, error: "Not authenticated" };
+    }
+    return fixtureCreateRental(productId, startDate, endDate);
+  }
   const supabase = await createClient();
   const {
     data: { user },

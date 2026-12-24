@@ -12,6 +12,9 @@ import {
   type MarketplaceSort,
 } from "@/lib/search/marketplace-params";
 
+export const PRODUCT_COLUMNS =
+  "id, name, description, category, tags, rental_price_per_day, purchase_price, image_url, owner_id, available, created_at, updated_at, profiles:public_profiles(full_name, avatar_url)";
+
 export interface CatalogQueryFilters {
   category?: string;
   era?: MarketplaceEraKey;
@@ -64,7 +67,7 @@ export async function queryCatalogProducts(
     const buildBaseQuery = () => {
       let query = supabase
         .from("products")
-        .select("*, profiles(full_name, avatar_url)")
+        .select(PRODUCT_COLUMNS)
         .eq("available", true);
 
       if (normalizedCategory) {
@@ -81,7 +84,7 @@ export async function queryCatalogProducts(
 
       if (error) {
         console.error("Error fetching products:", error);
-        return { data: null, error: error.message };
+        return { data: null, error: "Failed to fetch products" };
       }
 
       return { data: finalizeRows(data), error: null };
@@ -106,7 +109,7 @@ export async function queryCatalogProducts(
 
     if (!missingSearchTsv) {
       console.error("Error executing FTS product query:", ftsError);
-      return { data: null, error: ftsError.message };
+      return { data: null, error: "Failed to fetch products" };
     }
 
     // Graceful fallback if 202611290001 migration has not been applied yet
@@ -115,7 +118,7 @@ export async function queryCatalogProducts(
       const { data, error } = await buildBaseQuery()
         .order("created_at", { ascending: false })
         .limit(sqlLimit);
-      return { data: finalizeRows(data), error: error ? error.message : null };
+      return { data: finalizeRows(data), error: error ? "Failed to fetch products" : null };
     }
 
     const { data, error } = await buildBaseQuery()
@@ -125,7 +128,7 @@ export async function queryCatalogProducts(
 
     if (error) {
       console.error("Error fetching products (fallback):", error);
-      return { data: null, error: error.message };
+      return { data: null, error: "Failed to fetch products" };
     }
 
     return { data: finalizeRows(data), error: null };

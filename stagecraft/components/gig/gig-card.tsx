@@ -32,13 +32,13 @@ interface GigProps {
     description: string;
     production_type: string;
     location: string;
-    role_name?: string;
-    audition_date?: string;
-    performance_dates?: string;
+    role_name?: string | null;
+    audition_date?: string | null;
+    performance_dates?: string | null;
     compensation?: string | null;
     created_at: string;
     profiles?: {
-      full_name?: string;
+      full_name?: string | null;
       avatar_url?: string | null;
     };
   };
@@ -137,13 +137,13 @@ export function GigCard({ gig }: GigProps) {
               Details
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[520px]">
+          <DialogContent data-lenis-prevent className="max-h-[85dvh] overflow-y-auto sm:max-w-[520px]">
             <DialogHeader className="text-left">
               <DialogTitle className="font-heading text-xl">
                 {gig.title}
               </DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 text-sm">
+            <div className="space-y-4 pb-2 text-sm">
               <div className="flex flex-wrap gap-2">
                 <Badge variant="secondary">{gig.production_type}</Badge>
                 {gig.role_name && (

@@ -42,9 +42,8 @@ export function DemoSignInButton({
       if (onSuccess) {
         await onSuccess();
       } else {
-        router.push(redirectTo);
+        router.replace(redirectTo);
       }
-      router.refresh();
     } catch {
       toast.error('Failed to start demo session');
     } finally {

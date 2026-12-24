@@ -19,6 +19,7 @@ import { checkAvailability } from '@/app/actions/rentals';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { isValidIsoDate } from '@/lib/validation';
 import { Label } from '@/components/ui/label';
 import {
   calculateLineItemTotal,
@@ -29,19 +30,20 @@ import { useCartStore } from '@/lib/store/cart-store';
 import { cn } from '@/lib/utils';
 
 interface ProductDetailProps {
+  isAuthenticated: boolean;
   product: {
     id: string;
     name: string;
     description: string;
     category: string;
-    tags: string[];
+    tags: string[] | null;
     rental_price_per_day: number;
-    purchase_price?: number;
+    purchase_price?: number | null;
     image_url: string;
-    available: boolean;
+    available: boolean | null;
     profiles?: {
-      full_name?: string;
-      avatar_url?: string;
+      full_name?: string | null;
+      avatar_url?: string | null;
     };
   };
 }
@@ -54,7 +56,7 @@ interface AvailabilityFeedback {
   message?: string;
 }
 
-export function ProductDetail({ product }: ProductDetailProps) {
+export function ProductDetail({ product, isAuthenticated }: ProductDetailProps) {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -72,7 +74,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
     }
   };
 
-  const hasValidRange = Boolean(startDate && endDate && startDate <= endDate);
+  const hasValidRange = isValidIsoDate(startDate) && isValidIsoDate(endDate) &&
+    startDate >= todayUtc && startDate <= endDate;
   const activeRangeKey =
     hasValidRange && product.available ? `${startDate}:${endDate}` : '';
 
@@ -115,13 +118,17 @@ export function ProductDetail({ product }: ProductDetailProps) {
       });
       return;
     }
-    if (startDate && endDate && startDate > endDate) {
+    if (startDate && endDate && !hasValidRange) {
       toast.error('Invalid rental dates', {
-        description: 'End date must be on or after the start date.',
+        description: 'Choose today or later and an end date on or after the start date.',
       });
       return;
     }
 
+    if (!isAuthenticated) {
+      router.push(`/login?redirectTo=/marketplace/${product.id}`);
+      return;
+    }
     setIsLoading(true);
     try {
       const dates =
@@ -142,7 +149,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
         }, 400);
 
         router.refresh();
-      } else if ((result as { needsAuth?: boolean }).needsAuth) {
+      } else if (result.needsAuth) {
         toast.error('Sign in required', {
           description: result.error,
           action: {

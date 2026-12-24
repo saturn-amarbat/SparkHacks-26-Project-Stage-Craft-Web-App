@@ -7,7 +7,8 @@ import {
   fixtureQueryProducts,
   isDemoFixturesEnabled,
 } from '@/lib/demo/fixtures';
-import { queryCatalogProducts } from '@/lib/products-service';
+import { isValidUuid } from '@/lib/validation';
+import { PRODUCT_COLUMNS, queryCatalogProducts } from '@/lib/products-service';
 import type {
   MarketplaceEraKey,
   MarketplaceSort,
@@ -53,6 +54,7 @@ export async function getCatalogTotalCount(): Promise<number> {
 }
 
 export async function getProductById(id: string) {
+  if (!isValidUuid(id)) return { data: null, error: 'Invalid product ID' };
   if (isDemoFixturesEnabled()) {
     return fixtureGetProductById(id);
   }
@@ -62,15 +64,16 @@ export async function getProductById(id: string) {
 
     const { data, error } = await supabase
       .from('products')
-      .select('*, profiles(full_name, avatar_url)')
+      .select(PRODUCT_COLUMNS)
       .eq('id', id)
       .single();
 
     if (error) {
       console.error('Error fetching product:', error);
-      return { data: null, error: error.message };
+      return { data: null, error: 'Failed to fetch products' };
     }
 
+    if (!data) return { data: null, error: 'Product not found' };
     return { data, error: null };
   } catch (error) {
     console.error('Unexpected error fetching product:', error);
@@ -95,14 +98,14 @@ export async function getFeaturedProducts(limit: number = 6) {
 
     const { data, error } = await supabase
       .from('products')
-      .select('*, profiles(full_name, avatar_url)')
+      .select(PRODUCT_COLUMNS)
       .eq('available', true)
       .order('created_at', { ascending: false })
       .limit(limit);
 
     if (error) {
       console.error('Error fetching featured products:', error);
-      return { data: null, error: error.message };
+      return { data: null, error: 'Failed to fetch products' };
     }
 
     return { data, error: null };

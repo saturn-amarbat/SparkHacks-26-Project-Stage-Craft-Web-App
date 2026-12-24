@@ -25,7 +25,7 @@ export async function getGigs() {
       .from('gig_listings')
       .select(`
         *,
-        profiles (
+        profiles:public_profiles (
           full_name,
           avatar_url
         )
@@ -34,7 +34,7 @@ export async function getGigs() {
 
     if (error) {
       console.error('Error fetching gigs:', error);
-      return { data: null, error: error.message };
+      return { data: null, error: 'Failed to fetch gigs' };
     }
 
     return { data, error: null };

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,11 +16,19 @@ import { PlusCircle } from "lucide-react";
 import { createGig } from "@/app/actions/gigs";
 import { useRouter } from "next/navigation";
 
-export function PostGigForm() {
+export function PostGigForm({ isAuthenticated }: { isAuthenticated: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
+
+  if (!isAuthenticated) {
+    return (
+      <Button asChild size="lg">
+        <Link href="/login?redirectTo=/gigs">Sign in to post a gig</Link>
+      </Button>
+    );
+  }
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -51,11 +60,11 @@ export function PostGigForm() {
           Post a Gig
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent data-lenis-prevent className="max-h-[85dvh] overflow-y-auto sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Post a New Gig</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 pb-2">
           {error && (
             <div className="bg-red-500/10 border border-red-500/50 text-red-400 px-4 py-3 rounded">
               {error}

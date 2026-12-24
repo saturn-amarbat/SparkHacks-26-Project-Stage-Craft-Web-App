@@ -5,7 +5,6 @@ import { createClient } from '@/lib/supabase/server';
 import {
   DEMO_SESSION_COOKIE,
   fixtureGetUserProfile,
-  fixtureGetUserRentals,
   isDemoFixturesEnabled,
 } from '@/lib/demo/fixtures';
 
@@ -47,38 +46,6 @@ export async function getUserProfile() {
       role: 'buyer',
       created_at: user.created_at,
     },
-    error: error?.message ?? null,
+    error: error ? 'Unable to load profile' : null,
   };
-}
-
-export async function getUserRentals() {
-  if (isDemoFixturesEnabled()) {
-    const cookieStore = await cookies();
-    if (cookieStore.get(DEMO_SESSION_COOKIE)?.value !== '1') {
-      return { data: null, error: 'Not authenticated' };
-    }
-    return fixtureGetUserRentals();
-  }
-
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { data: null, error: 'Not authenticated' };
-
-  const { data, error } = await supabase
-    .from('rentals')
-    .select(`
-      *,
-      products (
-        name,
-        image_url,
-        category
-      )
-    `)
-    .or(`renter_id.eq.${user.id},owner_id.eq.${user.id}`)
-    .order('created_at', { ascending: false });
-
-  return { data, error: error?.message };
 }

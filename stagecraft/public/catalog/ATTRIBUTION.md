@@ -17,7 +17,8 @@ All local catalog images under `/public/catalog/` were curated from Wikimedia Co
 | Regency Era Ball Gown | `/catalog/regency-era-ball-gown.jpg` | CC0 | See Commons source page | https://commons.wikimedia.org/wiki/File:Dress_MET_1999.224_F.jpg |
 | Renaissance Noble Doublet | `/catalog/renaissance-noble-doublet.jpg` | CC0 | See Commons source page | https://commons.wikimedia.org/wiki/File:Doublet_MET_DT6130.jpg |
 | Steampunk Aviator Ensemble | `/catalog/steampunk-aviator-ensemble.jpg` | Public domain | Fox Chase Knitting Mills, Incorporated; Utah-Chicago | https://commons.wikimedia.org/wiki/File:Leather_Flight_Helmet_with_Goggles_Used_by_Gilbert_B._North_-_DPLA_-_ea95f7d5d8d4754587b9e047eb96de68_(page_3).jpg |
-| Victorian Gentleman Suit | `/catalog/victorian-gentleman-suit.jpg` | Public domain | Unknown authorUnknown author | https://commons.wikimedia.org/wiki/File:Man%27s_silk_and_wool_twill_frock_coat_c._1820.jpg |
+| Victorian Gentleman Suit | `/catalog/victorian-charcoal-wool-suit.webp` | Generated illustration | OpenAI ImageGen | Created for StageCraft |
+| Victorian Gentleman Suit (legacy) | `/catalog/victorian-gentleman-suit.jpg` | Public domain | Unknown authorUnknown author | https://commons.wikimedia.org/wiki/File:Man%27s_silk_and_wool_twill_frock_coat_c._1820.jpg |
 | Victorian Gothic Dress | `/catalog/victorian-gothic-dress.jpg` | CC BY 4.0 | See Commons source page | https://commons.wikimedia.org/wiki/File:Dress_(AM_1965.78.576-1).jpg |
 | Backdrop Stand System | `/catalog/backdrop-stand-system.jpg` | CC BY-SA 3.0 | patrickroque01 | https://commons.wikimedia.org/wiki/File:Green_screen_chroma_set-up_studio_(pup_theater,_pup_ndc_compound,_anonas,_santa_mesa,_manila)(2015-0715).JPG |
 | Black Velour Stage Drapes | `/catalog/black-velour-stage-drapes.jpg` | CC BY-SA 4.0 | Anthony Sertel Dean | https://commons.wikimedia.org/wiki/File:The_Tank_-_56_Seat_Theater.jpg |

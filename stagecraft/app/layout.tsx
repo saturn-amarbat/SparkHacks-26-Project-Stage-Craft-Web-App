@@ -62,7 +62,7 @@ export default async function RootLayout({
             <Footer />
           </div>
           <CartSheet />
-          <Toaster position="top-right" richColors />
+          <Toaster position="bottom-left" richColors />
         </SmoothScroll>
       </body>
     </html>

@@ -1,9 +1,9 @@
+import { mockClient } from './mock-client';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   checkProductAvailability,
   createCartBundle,
-  type AppSupabaseClient,
 } from '../lib/ai/tools';
 import {
   addToCartForUser,
@@ -32,6 +32,7 @@ interface MockSupabaseConfig {
   cartUpdateError?: { message: string } | null;
   onCartInsert?: (payload: unknown) => void;
   onCartUpdate?: (payload: unknown, filters: Array<[string, unknown]>) => void;
+  rentalError?: { code: string; message: string };
   onRentalInsert?: (payload: unknown) => void;
 }
 
@@ -101,7 +102,7 @@ function createMockSupabase(config: MockSupabaseConfig) {
 
       if (table === 'rentals' && action === 'insert') {
         config.onRentalInsert?.(payload);
-        return { data: null, error: null };
+        return { data: null, error: config.rentalError ?? null };
       }
 
       return { data: [], error: null };
@@ -173,7 +174,7 @@ function createMockSupabase(config: MockSupabaseConfig) {
   };
 
   return {
-    client: client as unknown as Pick<AppSupabaseClient, 'from' | 'rpc'>,
+    client: mockClient(client),
     insertedProfiles,
   };
 }
@@ -258,7 +259,7 @@ test('checkProductAvailability rejects invalid UUIDs/dates, detects conflicts wi
   assert.equal(missingRpcRes.available, false);
 });
 
-test('createCartBundle filters unavailable items, backfills profile, updates existing quantities, and propagates DB errors', async () => {
+test('createCartBundle filters unavailable items, backfills profile, updates existing quantities, and hides DB errors', async () => {
   let insertedRows: unknown = null;
   let updatedPayload: unknown = null;
   let updateFilters: Array<[string, unknown]> = [];
@@ -328,7 +329,7 @@ test('createCartBundle filters unavailable items, backfills profile, updates exi
     [TUXEDO_ID],
   );
   assert.equal(failRes.success, false);
-  assert.match(failRes.error || '', /RLS update denied/);
+  assert.equal(failRes.error, 'Unable to update cart');
 });
 
 test('cart service validates auth, rental dates, availability, duplicate rows, and quantity limits', async () => {
@@ -428,4 +429,25 @@ test('createRentalForUser calculates total_price strictly server-side from catal
   assert.equal(insertedRentals[0].total_price, 135);
   assert.equal(insertedRentals[0].owner_id, OWNER_ID);
   assert.equal(insertedRentals[0].renter_id, USER_ID);
+});
+
+test('AI bundle refuses to increment a full cart item', async () => {
+  const { client } = createMockSupabase({
+    products: [{ id: TUXEDO_ID, name: 'Tux', available: true }],
+    profiles: [{ id: USER_ID }],
+    cartItems: [{ id: CART_ITEM_ID, user_id: USER_ID, product_id: TUXEDO_ID, quantity: 50 }],
+  });
+  const result = await createCartBundle(client, { id: USER_ID, email: 'a@example.org' }, [TUXEDO_ID]);
+  assert.equal(result.itemsAdded, 0);
+  assert.match(result.error || '', /Maximum quantity of 50/);
+});
+
+test('rental insert maps a concurrent exclusion conflict without revealing database details', async () => {
+  const { client } = createMockSupabase({
+    products: [{ id: TUXEDO_ID, owner_id: OWNER_ID, available: true, rental_price_per_day: 40 }],
+    rentalError: { code: '23P01', message: 'private row details' },
+  });
+  const result = await createRentalForUser(client, USER_ID, TUXEDO_ID, '2030-01-01', '2030-01-02');
+  assert.equal(result.conflict, true);
+  assert.equal(result.error, 'Product not available for these dates');
 });

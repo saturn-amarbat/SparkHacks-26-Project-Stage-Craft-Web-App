@@ -1,3 +1,15 @@
+import 'server-only';
+
+export class EmbeddingHttpError extends Error {
+  readonly kind: 'authentication' | 'transient' | 'other';
+
+  constructor(readonly status: number) {
+    super(`Gemini embedding request failed with HTTP ${status}`);
+    this.kind = status === 401 || status === 403 ? 'authentication'
+      : status === 429 || status === 503 ? 'transient' : 'other';
+  }
+}
+
 export const GEMINI_EMBEDDING_MODEL = "gemini-embedding-001";
 export const GEMINI_EMBEDDING_DIMENSIONS = 1536;
 export const GEMINI_EMBEDDING_TIMEOUT_MS = 5000;
@@ -84,7 +96,7 @@ export async function generateEmbedding(
   });
 
   if (!response.ok) {
-    throw new Error(`Gemini embedding request failed with HTTP ${response.status}`);
+    throw new EmbeddingHttpError(response.status);
   }
 
   const payload = (await response.json()) as {
@@ -136,9 +148,7 @@ export async function generateEmbeddingsBatch(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Gemini batch embedding request failed with HTTP ${response.status}`,
-    );
+    throw new EmbeddingHttpError(response.status);
   }
 
   const payload = (await response.json()) as {

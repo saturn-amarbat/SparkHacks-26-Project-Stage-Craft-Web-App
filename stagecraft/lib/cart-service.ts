@@ -1,3 +1,5 @@
+import 'server-only';
+import { ensureUserProfile } from '@/lib/ensure-user-profile';
 import type { AppSupabaseClient } from '@/lib/ai/tools';
 import { isValidUuid, rentalOverlapFilters } from '@/lib/validation';
 
@@ -53,7 +55,7 @@ export async function addToCartForUser(
       .maybeSingle();
 
     if (productError) {
-      return { success: false, error: productError.message };
+      return { success: false, error: 'Unable to access cart' };
     }
 
     if (!product) {
@@ -64,33 +66,8 @@ export async function addToCartForUser(
       return { success: false, error: 'This item is currently unavailable' };
     }
 
-    const { data: existingProfile, error: profileError } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (profileError) {
-      return { success: false, error: profileError.message };
-    }
-
-    if (!existingProfile) {
-      if (!user.email) {
-        return { success: false, error: 'User profile is missing an email address' };
-      }
-      const { error: insertProfileError } = await supabase
-        .from('profiles')
-        .insert({
-          id: user.id,
-          email: user.email,
-          full_name: user.full_name || null,
-          avatar_url: user.avatar_url || null,
-        });
-
-      if (insertProfileError) {
-        return { success: false, error: insertProfileError.message };
-      }
-    }
+    const profileError = await ensureUserProfile(supabase, user);
+    if (profileError) return { success: false, error: profileError };
 
     const { data: existingRows, error: lookupError } = await supabase
       .from('cart_items')
@@ -101,13 +78,13 @@ export async function addToCartForUser(
       .limit(1);
 
     if (lookupError) {
-      return { success: false, error: lookupError.message };
+      return { success: false, error: 'Unable to access cart' };
     }
 
     const existing = existingRows?.[0];
 
     if (existing) {
-      if (existing.quantity >= MAX_CART_ITEM_QUANTITY) {
+      if ((existing.quantity ?? 1) >= MAX_CART_ITEM_QUANTITY) {
         return {
           success: false,
           error: `Maximum quantity of ${MAX_CART_ITEM_QUANTITY} reached for this item`,
@@ -117,7 +94,7 @@ export async function addToCartForUser(
       const { error } = await supabase
         .from('cart_items')
         .update({
-          quantity: existing.quantity + 1,
+          quantity: (existing.quantity ?? 1) + 1,
           ...(dates && {
             rental_start_date: dates.start,
             rental_end_date: dates.end,
@@ -127,7 +104,7 @@ export async function addToCartForUser(
         .eq('user_id', user.id);
 
       if (error) {
-        return { success: false, error: error.message };
+        return { success: false, error: 'Unable to access cart' };
       }
     } else {
       const { error } = await supabase.from('cart_items').insert({
@@ -141,7 +118,7 @@ export async function addToCartForUser(
       });
 
       if (error) {
-        return { success: false, error: error.message };
+        return { success: false, error: 'Unable to access cart' };
       }
     }
 
@@ -187,10 +164,23 @@ export async function getCartItemsForUser(
 
     if (error) {
       console.error('Error fetching cart items:', error);
-      return { data: null, error: error.message };
+      return { data: null, error: 'Unable to access cart' };
     }
 
-    return { data, error: null };
+    return {
+      data: data.map(row => ({
+        ...row,
+        quantity: row.quantity ?? 1,
+        rental_start_date: row.rental_start_date ?? undefined,
+        rental_end_date: row.rental_end_date ?? undefined,
+        products: row.products ? {
+          ...row.products,
+          purchase_price: row.products.purchase_price ?? undefined,
+          available: row.products.available === true,
+        } : undefined,
+      })),
+      error: null,
+    };
   } catch (error) {
     console.error('Unexpected error fetching cart items:', error);
     return { data: null, error: 'Failed to fetch cart items' };
@@ -219,7 +209,7 @@ export async function removeFromCartForUser(
 
     if (error) {
       console.error('Error removing from cart:', error);
-      return { success: false, error: error.message };
+      return { success: false, error: 'Unable to access cart' };
     }
 
     return { success: true };
@@ -267,7 +257,7 @@ export async function updateCartItemQuantityForUser(
 
     if (error) {
       console.error('Error updating cart item:', error);
-      return { success: false, error: error.message };
+      return { success: false, error: 'Unable to access cart' };
     }
 
     return { success: true };
@@ -293,7 +283,7 @@ export async function clearCartForUser(
 
     if (error) {
       console.error('Error clearing cart:', error);
-      return { success: false, error: error.message };
+      return { success: false, error: 'Unable to access cart' };
     }
 
     return { success: true };

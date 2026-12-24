@@ -8,7 +8,8 @@ import type {
   ChatCompletionResult,
   ChatHandlerDeps,
 } from "@/lib/ai/chat-handler";
-import type { AppSupabaseClient } from "@/lib/ai/tools";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import type { CartActionResult } from "@/lib/cart-service";
 import {
   calculateCartTotals,
@@ -137,9 +138,9 @@ function createInitialGigs(): FixtureGigRow[] {
   ];
 }
 
-const globalForDemo = globalThis as unknown as {
+const globalForDemo: typeof globalThis & {
   __stagecraftDemoState?: FixtureState;
-};
+} = globalThis;
 
 function getDemoState(): FixtureState {
   if (!globalForDemo.__stagecraftDemoState) {
@@ -164,6 +165,18 @@ export function resetDemoFixtureState(): void {
 
 function getCatalogProduct(id: string) {
   return FIXTURE_CATALOG.find((item) => item.id === id);
+}
+
+function fixtureProductDto(item: (typeof FIXTURE_CATALOG)[number]) {
+  return {
+    id: item.id, name: item.name, description: item.description ?? "",
+    category: item.category ?? "Prop", tags: item.tags ?? [],
+    rental_price_per_day: item.rental_price_per_day ?? 25,
+    purchase_price: item.purchase_price,
+    image_url: item.image_url ?? "/product-placeholder.svg",
+    available: item.available ?? true,
+    profiles: { full_name: "StageCraft Fixture Vault", avatar_url: null },
+  };
 }
 
 export function fixtureQueryProducts(filters?: {
@@ -196,11 +209,7 @@ export function fixtureQueryProducts(filters?: {
 
   items = sortMarketplaceProducts(items, sort);
 
-  const data = items.slice(0, limit).map((item) => ({
-    ...item,
-    profiles: { full_name: "StageCraft Fixture Vault", avatar_url: null },
-  }));
-
+  const data = items.slice(0, limit).map(fixtureProductDto);
   return { data, error: null };
 }
 
@@ -212,11 +221,7 @@ export function fixtureGetProductById(id: string) {
   const item = getCatalogProduct(id);
   if (!item) return { data: null, error: "Product not found" };
   return {
-    data: {
-      ...item,
-      tags: item.tags || [],
-      profiles: { full_name: "StageCraft Fixture Vault", avatar_url: null },
-    },
+    data: fixtureProductDto(item),
     error: null,
   };
 }
@@ -400,6 +405,40 @@ export function fixtureCheckAvailability(
   };
 }
 
+function recordRental(productId: string, start: string, end: string, lineTotal: number) {
+  const product = getCatalogProduct(productId);
+  getDemoState().rentals.unshift({
+    id: globalThis.crypto.randomUUID(),
+    product_id: productId,
+    renter_id: DEMO_FIXTURE_USER_ID,
+    owner_id: "00000000-0000-4000-8000-000000000999",
+    start_date: start,
+    end_date: end,
+    total_price: lineTotal,
+    status: "pending",
+    created_at: new Date().toISOString(),
+    products: {
+      id: productId,
+      name: product?.name || "Catalog Item",
+      image_url: product?.image_url || "/product-placeholder.svg",
+      category: product?.category || "Prop",
+    },
+  });
+}
+
+export function fixtureCreateRental(productId: string, start: string, end: string) {
+  const check = fixtureCheckAvailability(productId, start, end);
+  if (!check.available) {
+    return { success: false, conflict: check.conflictCount > 0,
+      error: check.error || "Product not available for these dates" };
+  }
+  const totalPrice = calculateLineItemTotal(
+    getCatalogProduct(productId)?.rental_price_per_day ?? 25, 1, start, end,
+  );
+  recordRental(productId, start, end, totalPrice);
+  return { success: true, totalPrice };
+}
+
 export function fixtureSubmitReservation(defaultDates?: {
   start: string;
   end: string;
@@ -469,23 +508,7 @@ export function fixtureSubmitReservation(defaultDates?: {
       e.end,
     );
 
-    state.rentals.unshift({
-      id: globalThis.crypto.randomUUID(),
-      product_id: e.ci.product_id,
-      renter_id: DEMO_FIXTURE_USER_ID,
-      owner_id: "00000000-0000-4000-8000-000000000999",
-      start_date: e.start,
-      end_date: e.end,
-      total_price: lineTotal,
-      status: "pending",
-      created_at: nowIso,
-      products: {
-        id: e.ci.product_id,
-        name: e.product?.name || "Catalog Item",
-        image_url: e.product?.image_url || "/product-placeholder.svg",
-        category: e.product?.category || "Prop",
-      },
-    });
+    recordRental(e.ci.product_id, e.start, e.end, lineTotal);
 
     return {
       id: globalThis.crypto.randomUUID(),
@@ -581,51 +604,43 @@ export function fixtureCreateGig(input: {
   return { success: true };
 }
 
-function extractShownItemsFromSystemPrompt(
-  systemContent: string,
-): Array<{ id: string; name: string }> {
-  const results: Array<{ id: string; name: string }> = [];
-  const regex = /^- id: ([0-9a-f-]+) \| name: "([^"]+)"/gm;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(systemContent)) !== null) {
-    results.push({ id: match[1], name: match[2] });
-  }
-  return results;
-}
-
 export function createFixtureChatDeps(isAuthenticated: boolean): ChatHandlerDeps {
+  // One dependency set per request. Keep hydrated data independent of prompt formatting.
+  let shownItems: Array<{ id: string; name: string }> = [];
   return {
     hasGeminiKey: () => true,
-    createSupabaseClient: async () =>
-      ({
+    createSupabaseClient: async () => {
+      const client = createClient<Database>("https://fixture.invalid", "fixture", {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { fetch: async () => { throw new Error("Unexpected fixture network access"); } },
+      });
+      return {
+        from: client.from.bind(client),
+        rpc: client.rpc.bind(client),
         auth: {
-          async getUser() {
-            return {
-              data: {
-                user: isAuthenticated
-                  ? {
-                      id: DEMO_FIXTURE_USER_ID,
-                      email: DEMO_PROFILE.email,
-                      user_metadata: { full_name: DEMO_PROFILE.full_name },
-                    }
-                  : null,
-              },
-              error: null,
-            };
-          },
+          getUser: async () => ({
+            data: { user: isAuthenticated ? {
+              id: DEMO_FIXTURE_USER_ID, email: DEMO_PROFILE.email,
+              user_metadata: { full_name: DEMO_PROFILE.full_name },
+            } : null },
+          }),
         },
-      }) as unknown as AppSupabaseClient,
-    hydrateProducts: async (_supabase, ids) =>
-      ids
-        .map((id) => getCatalogProduct(id))
-        .filter((item): item is NonNullable<typeof item> => Boolean(item)),
+      };
+    },
+    hydrateProducts: async (_supabase, ids) => {
+      const products = ids.map(getCatalogProduct)
+        .filter((item): item is NonNullable<typeof item> => Boolean(item))
+        .map(fixtureProductDto);
+      shownItems = products;
+      return products;
+    },
     searchInventory: async (_supabase, query, category, _threshold, limit = 5) => {
       const cat = normalizeCategoryFilter(category);
       const scored = FIXTURE_CATALOG.filter(
         (item) => item.available !== false && (!cat || item.category === cat),
       )
         .map((item) => ({
-          ...item,
+          ...fixtureProductDto(item),
           lexicalScore: scoreLexicalMatch(item, query),
         }))
         .filter((item) => item.lexicalScore > 0)
@@ -728,13 +743,6 @@ export function createFixtureChatDeps(isAuthenticated: boolean): ChatHandlerDeps
           usage: { prompt_tokens: 90, completion_tokens: 25 },
         };
       }
-
-      const systemContent =
-        params.messages[0]?.role === "system" &&
-        typeof params.messages[0].content === "string"
-          ? params.messages[0].content
-          : "";
-      const shownItems = extractShownItemsFromSystemPrompt(systemContent);
 
       const lastUserMsg = [...params.messages]
         .reverse()

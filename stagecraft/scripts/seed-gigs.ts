@@ -1,3 +1,4 @@
+import type { Database } from '../lib/supabase/database.types';
 import { config } from 'dotenv';
 import { resolve } from 'path';
 import { createClient } from '@supabase/supabase-js';
@@ -6,10 +7,10 @@ import { createClient } from '@supabase/supabase-js';
 config({ path: resolve(__dirname, '../.env.local') });
 
 // Initialize Supabase client with service role key
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!url || !key) throw new Error('Missing Supabase seed configuration');
+const supabase = createClient<Database>(url, key);
 
 interface GigInput {
   title: string;
@@ -181,7 +182,7 @@ async function seedGigs() {
             posted_by: DEMO_POSTER_ID,
             created_at: createdAt,
           })
-          .select()
+          .select('id')
           .single();
 
         if (error) {

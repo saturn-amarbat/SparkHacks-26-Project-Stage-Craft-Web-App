@@ -125,7 +125,7 @@ export default function ChatInterface({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            messages: allMessages.map((msg) => ({
+            messages: allMessages.slice(-12).map((msg) => ({
               role: msg.role,
               content: msg.content,
             })),
@@ -249,7 +249,7 @@ export default function ChatInterface({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            messages: [...currentHistory, userMessage].map((m) => ({
+            messages: [...currentHistory, userMessage].slice(-12).map((m) => ({
               role: m.role,
               content: m.content,
             })),

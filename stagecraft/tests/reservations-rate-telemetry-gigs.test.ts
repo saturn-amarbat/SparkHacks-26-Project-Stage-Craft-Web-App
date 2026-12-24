@@ -1,6 +1,6 @@
+import { mockClient } from './mock-client';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AppSupabaseClient } from '../lib/ai/tools';
 import {
   MAX_CHAT_BODY_BYTES,
   SlidingWindowRateLimiter,
@@ -35,14 +35,14 @@ const TUXEDO_ID = '10000000-0000-4000-8000-000000000001';
 
 test('mapReservationRpcError and submitReservationRequestForUser handle auth, empty cart, conflicts, and success', async () => {
   const unauth = await submitReservationRequestForUser(
-    {} as Pick<AppSupabaseClient, 'rpc'>,
+    mockClient({}),
     null,
   );
   assert.equal(unauth.success, false);
   assert.equal(unauth.needsAuth, true);
 
   const badDates = await submitReservationRequestForUser(
-    {} as Pick<AppSupabaseClient, 'rpc'>,
+    mockClient({}),
     USER_ID,
     { start: '2027-02-10', end: '2027-02-01' },
   );
@@ -68,7 +68,7 @@ test('mapReservationRpcError and submitReservationRequestForUser handle auth, em
     'Your cart is empty.',
   );
 
-  const okClient = {
+  const okClient = mockClient({
     async rpc() {
       return {
         data: [
@@ -84,7 +84,7 @@ test('mapReservationRpcError and submitReservationRequestForUser handle auth, em
         error: null,
       };
     },
-  } as unknown as Pick<AppSupabaseClient, 'rpc'>;
+  });
 
   const okRes = await submitReservationRequestForUser(okClient, USER_ID, {
     start: '2027-01-10',
@@ -103,7 +103,7 @@ test('mapReservationRpcError and submitReservationRequestForUser handle auth, em
 
 test('getReservationByIdForUser rejects invalid order UUIDs and returns buyer-scoped order', async () => {
   const badId = await getReservationByIdForUser(
-    {} as Pick<AppSupabaseClient, 'from'>,
+    mockClient({}),
     USER_ID,
     'not-a-uuid',
   );
@@ -111,7 +111,7 @@ test('getReservationByIdForUser rejects invalid order UUIDs and returns buyer-sc
   assert.match(badId.error || '', /Invalid reservation ID/);
 
   const eqCalls: Array<[string, unknown]> = [];
-  const supabase = {
+  const supabase = mockClient({
     from() {
       const builder = {
         select() {
@@ -143,7 +143,7 @@ test('getReservationByIdForUser rejects invalid order UUIDs and returns buyer-sc
       };
       return builder;
     },
-  } as unknown as Pick<AppSupabaseClient, 'from'>;
+  });
 
   const res = await getReservationByIdForUser(supabase, USER_ID, ORDER_ID);
   assert.equal(res.data?.id, ORDER_ID);
@@ -266,7 +266,7 @@ test('validateCreateGigFormData and createGigForUser persist performance_dates a
   validForm.set('performance_dates', 'March - May 2027');
 
   const insertedGigs: Array<Record<string, unknown>> = [];
-  const supabase = {
+  const supabase = mockClient({
     from(table: string) {
       const builder = {
         select() {
@@ -285,7 +285,7 @@ test('validateCreateGigFormData and createGigForUser persist performance_dates a
       };
       return builder;
     },
-  } as unknown as Pick<AppSupabaseClient, 'from'>;
+  });
 
   const res = await createGigForUser(supabase, { id: USER_ID }, validForm);
   assert.equal(res.success, true);

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type Locator } from '@playwright/test';
 
 const LAYOUT_AUDIT_ROUTES = ['/', '/marketplace', '/login', '/chat', '/gigs'];
 
@@ -151,4 +151,74 @@ test.describe('Milestone 5 UX/UI & responsive guarantees', () => {
     ).toBeVisible();
     await expect(page.locator('header').getByText('Sign In')).toHaveCount(0);
   });
+});
+
+async function expectFits(page: Page, panel?: Locator) {
+  await expect.poll(() => page.evaluate(() =>
+    document.documentElement.scrollWidth - window.innerWidth,
+  )).toBeLessThanOrEqual(0);
+  if (!panel) return;
+  await expect(panel).toBeVisible();
+  await expect.poll(() => panel.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return rect.left >= -1 && rect.top >= -1 && rect.right <= innerWidth + 1 &&
+      rect.bottom <= innerHeight + 1 && element.scrollWidth <= element.clientWidth;
+  })).toBe(true);
+}
+
+test('product date validation, demo return, cart sheet, cart and profile fit the viewport', async ({ page }) => {
+  const path = '/marketplace/10000000-0000-4000-8000-000000000003';
+  await page.goto(path);
+  const add = page.getByRole('button', { name: 'Add to Cart' });
+  await expect(add).toBeVisible();
+  await expectFits(page);
+  await page.getByLabel('Start Date').fill('2035-03-01');
+  await add.click();
+  await expect(page.getByText('Incomplete rental dates')).toBeVisible();
+  await expect(page.getByText('Adding to Cart...')).toHaveCount(0);
+  await page.getByLabel('End Date').fill('2035-03-02');
+  await add.click();
+  await expect(page).toHaveURL(/\/login\?redirectTo=/);
+  await page.getByRole('button', { name: /Try Demo Account/i }).click();
+  await expect(page).toHaveURL(path);
+  await add.click();
+  const sheet = page.getByRole('dialog', { name: 'Shopping Cart' });
+  await expectFits(page, sheet);
+  await expect(sheet.getByText('Art Deco Cufflinks Set')).toBeVisible();
+  const checkout = sheet.getByRole('link', { name: 'View Cart & Checkout' });
+  await expect(checkout).toBeInViewport({ ratio: 0.99 });
+  await checkout.click();
+  await expect(page).toHaveURL('/cart');
+  const remove = page.getByRole('button', { name: 'Remove Art Deco Cufflinks Set' });
+  await expect(remove).toBeVisible();
+  await expectFits(page);
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { name: /Rental & Reservation History/ })).toBeVisible();
+  await expectFits(page);
+});
+
+test('gig details and authenticated posting have reachable controls on short screens', async ({ page }) => {
+  await page.goto('/gigs');
+  const post = page.getByRole('button', { name: 'Post a Gig' });
+  await expect(post).toHaveCount(0);
+  await page.getByRole('button', { name: 'Details' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expectFits(page, dialog);
+  await expect(dialog).toHaveCSS('overflow-y', 'auto');
+  const inquiry = dialog.getByRole('button', { name: /Send Casting Inquiry/ });
+  await inquiry.scrollIntoViewIfNeeded();
+  await expect(inquiry).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: /Sign in to post a gig/i }).first().click();
+  await page.getByRole('button', { name: /Try Demo Account/i }).click();
+  await expect(page).toHaveURL('/gigs');
+  await post.first().click();
+  await expectFits(page, dialog);
+  await expect(dialog).toHaveCSS('overflow-y', 'auto');
+  const submit = dialog.getByRole('button', { name: 'Post Gig' });
+  await submit.scrollIntoViewIfNeeded();
+  await expect(submit).toBeInViewport();
+  expect(await dialog.evaluate(el => el.clientHeight <= innerHeight * 0.85 + 1)).toBe(true);
 });

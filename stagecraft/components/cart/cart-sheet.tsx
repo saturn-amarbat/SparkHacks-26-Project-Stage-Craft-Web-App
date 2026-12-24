@@ -60,7 +60,7 @@ export function CartSheet() {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto py-4">
+            <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto py-4 px-4 sm:px-6">
               <div className="space-y-4">
                 {items.map((item) => {
                   if (!item.products) return null;
@@ -132,17 +132,15 @@ export function CartSheet() {
               </div>
             </div>
 
-            <div className="border-t pt-4 space-y-4">
+            <div className="shrink-0 border-t pt-4 space-y-4 px-4 sm:px-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="flex justify-between items-center text-lg font-bold">
                 <span>Subtotal</span>
                 <span>${totalPrice.toFixed(2)}</span>
               </div>
 
-              <Link href="/cart" onClick={closeCart}>
-                <Button className="w-full" size="lg">
-                  View Cart &amp; Checkout
-                </Button>
-              </Link>
+              <Button asChild className="w-full" size="lg">
+                <Link href="/cart" onClick={closeCart}>View Cart &amp; Checkout</Link>
+              </Button>
             </div>
           </>
         )}

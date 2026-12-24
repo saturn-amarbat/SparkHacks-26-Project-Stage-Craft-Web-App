@@ -1,6 +1,6 @@
+import { mockClient } from './mock-client';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { AppSupabaseClient } from '../lib/ai/tools';
 import {
   DEFAULT_SEMANTIC_THRESHOLD,
   executeHybridProductSearch,
@@ -100,7 +100,7 @@ test('fuseRankedResults boosts items matched by both semantic and lexical signal
 test('executeHybridProductSearch passes SQL category filter and degrades gracefully on embedding failure without leaking raw errors', async () => {
   const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
 
-  const mockSupabase = {
+  const mockSupabase = mockClient({
     async rpc(fn: string, params: Record<string, unknown>) {
       rpcCalls.push({ fn, params });
       return {
@@ -111,7 +111,7 @@ test('executeHybridProductSearch passes SQL category filter and degrades gracefu
     from() {
       throw new Error('Should not query table directly when hybrid RPC succeeds');
     },
-  } as unknown as Pick<AppSupabaseClient, 'from' | 'rpc'>;
+  });
 
   const hybridRes = await executeHybridProductSearch(
     {
@@ -146,7 +146,7 @@ test('executeHybridProductSearch passes SQL category filter and degrades gracefu
 });
 
 test('executeHybridProductSearch degrades cleanly when search_products_hybrid RPC is not installed', async () => {
-  const mockSupabase = {
+  const mockSupabase = mockClient({
     async rpc(fn: string) {
       if (fn === 'search_products_hybrid') {
         return {
@@ -171,7 +171,7 @@ test('executeHybridProductSearch degrades cleanly when search_products_hybrid RP
       };
       return builder;
     },
-  } as unknown as Pick<AppSupabaseClient, 'from' | 'rpc'>;
+  });
 
   const res = await executeHybridProductSearch(
     {
@@ -251,7 +251,7 @@ test('queryCatalogProducts applies FTS and falls back to escaped ilike when sear
   const textSearchCalls: Array<{ col: string; query: string }> = [];
   const orCalls: string[] = [];
 
-  const ftsSupabase = {
+  const ftsSupabase = mockClient({
     from() {
       const builder = {
         select() {
@@ -271,7 +271,7 @@ test('queryCatalogProducts applies FTS and falls back to escaped ilike when sear
       };
       return builder;
     },
-  } as unknown as Pick<AppSupabaseClient, 'from'>;
+  });
 
   const ftsRes = await queryCatalogProducts(ftsSupabase, {
     category: 'Costume',
@@ -282,7 +282,7 @@ test('queryCatalogProducts applies FTS and falls back to escaped ilike when sear
   assert.deepEqual(textSearchCalls, [{ col: 'search_tsv', query: 'tuxedo' }]);
 
   let firstAttempt = true;
-  const legacySupabase = {
+  const legacySupabase = mockClient({
     from() {
       const builder = {
         select() {
@@ -314,7 +314,7 @@ test('queryCatalogProducts applies FTS and falls back to escaped ilike when sear
       };
       return builder;
     },
-  } as unknown as Pick<AppSupabaseClient, 'from'>;
+  });
 
   const fallbackRes = await queryCatalogProducts(legacySupabase, {
     searchQuery: '100% skull, (prop)',

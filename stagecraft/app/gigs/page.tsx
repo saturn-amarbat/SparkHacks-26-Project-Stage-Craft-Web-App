@@ -1,3 +1,4 @@
+import { getHeaderAuthStatus } from '@/app/actions/auth';
 import { getGigs } from '@/app/actions/gigs';
 import { GigCard } from '@/components/gig/gig-card';
 import { PostGigForm } from '@/components/gig/post-gig-form';
@@ -5,7 +6,7 @@ import { PostGigForm } from '@/components/gig/post-gig-form';
 export const dynamic = 'force-dynamic';
 
 export default async function GigsPage() {
-  const { data: gigs, error } = await getGigs();
+  const [{ data: gigs, error }, auth] = await Promise.all([getGigs(), getHeaderAuthStatus()]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
@@ -19,7 +20,7 @@ export default async function GigsPage() {
           </p>
         </div>
 
-        <PostGigForm />
+        <PostGigForm isAuthenticated={auth.authenticated} />
       </div>
 
       {error ? (
@@ -32,7 +33,7 @@ export default async function GigsPage() {
           <p className="text-sm text-muted-foreground">
             Post the first casting call or crew listing for your production.
           </p>
-          <PostGigForm />
+          <PostGigForm isAuthenticated={auth.authenticated} />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

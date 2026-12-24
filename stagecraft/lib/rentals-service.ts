@@ -50,15 +50,15 @@ export async function getUserRentalsForUser(
         )
       `,
       )
-      .eq('renter_id', userId)
+      .or(`renter_id.eq.${userId},owner_id.eq.${userId}`)
       .order('created_at', { ascending: false });
 
     if (error) {
       console.error('Error fetching user rentals:', error);
-      return { data: null, error: error.message };
+      return { data: null, error: 'Failed to fetch rentals' };
     }
 
-    return { data, error: null };
+    return { data: data.map(row => ({ ...row, status: row.status ?? 'unknown' })), error: null };
   } catch (error) {
     console.error('Unexpected error fetching user rentals:', error);
     return { data: null, error: 'Failed to fetch rentals' };
@@ -101,7 +101,7 @@ export async function createRentalForUser(
       .maybeSingle();
 
     if (productError) {
-      return { success: false, error: productError.message };
+      return { success: false, error: 'Unable to load product' };
     }
 
     if (!product) {
@@ -154,7 +154,9 @@ export async function createRentalForUser(
 
     if (error) {
       console.error('Error creating rental:', error);
-      return { success: false, error: error.message };
+      return error.code === '23P01'
+        ? { success: false, conflict: true, error: 'Product not available for these dates' }
+        : { success: false, error: 'Failed to create rental' };
     }
 
     return { success: true, totalPrice };

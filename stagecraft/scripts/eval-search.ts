@@ -9,8 +9,8 @@
  *   npx tsx --env-file=.env.local scripts/eval-search.ts --live
  */
 import { createClient } from "@supabase/supabase-js";
-import type { AppSupabaseClient } from "../lib/ai/tools";
-import { generateEmbedding } from "../lib/ai/embeddings";
+import type { Database } from "../lib/supabase/database.types";
+import { EmbeddingHttpError, generateEmbedding } from "../lib/ai/embeddings";
 import {
   DEFAULT_SEMANTIC_THRESHOLD,
   executeHybridProductSearch,
@@ -30,9 +30,9 @@ async function generateLiveQueryEmbedding(text: string): Promise<number[]> {
     try {
       return await generateEmbedding(text, { taskType: "RETRIEVAL_QUERY" });
     } catch (error) {
-      const isRateLimit =
-        error instanceof Error && error.message.includes("HTTP 429");
-      if (!isRateLimit || attempt === 2) throw error;
+      const isTransient =
+        error instanceof EmbeddingHttpError && error.kind === 'transient';
+      if (!isTransient || attempt === 2) throw error;
       await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
     }
   }
@@ -52,10 +52,10 @@ async function runLiveEvaluation() {
     return;
   }
 
-  const supabase = createClient(
+  const supabase = createClient<Database>(
     supabaseUrl,
     supabaseAnonKey,
-  ) as unknown as Pick<AppSupabaseClient, "from" | "rpc">;
+  );
 
   console.log(
     `=== StageCraft Live Search Evaluation (threshold=${DEFAULT_SEMANTIC_THRESHOLD}) ===`,

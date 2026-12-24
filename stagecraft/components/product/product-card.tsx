@@ -10,9 +10,9 @@ interface ProductCardProps {
     description: string;
     category: string;
     rental_price_per_day: number;
-    purchase_price?: number;
+    purchase_price?: number | null;
     image_url: string;
-    available: boolean;
+    available: boolean | null;
   };
 }
 

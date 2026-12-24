@@ -52,7 +52,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
     try {
       const result = await getCartItems();
       if (Array.isArray(result.data)) {
-        set({ items: result.data as CartItem[], hasHydrated: true });
+        set({ items: result.data, hasHydrated: true });
       } else if (result.needsAuth) {
         set({ items: [], hasHydrated: true });
       }
